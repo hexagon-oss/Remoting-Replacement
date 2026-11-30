@@ -11,7 +11,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using NewRemoting;
 using NewRemoting.Toolkit;
-using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 using NUnit.Framework.Internal.Execution;
 using SampleServerClasses;
@@ -613,7 +612,7 @@ namespace NewRemotingUnitTest
 		}
 
 		[Test]
-		public void CanRegisterUnregisterEventWithoutAffectingOtherInstance([Values]bool remote)
+		public void CanRegisterUnregisterEventWithoutAffectingOtherInstance([Values] bool remote)
 		{
 			CreateClientServer();
 			IMarshallInterface instance = CreateInstance(remote, "instance0");

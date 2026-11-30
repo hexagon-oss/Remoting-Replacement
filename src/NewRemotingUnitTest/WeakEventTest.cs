@@ -316,7 +316,7 @@ namespace NewRemotingUnitTest
 			int count = 0;
 
 			IWeakEvent<Action<int>> oneIntAsyncRemoteAvare = WeakEventBase.Create<Action<int>>(null, true, true);
-			oneIntAsyncRemoteAvare.Add(delegate(int i)
+			oneIntAsyncRemoteAvare.Add(i =>
 			{
 				count += i;
 				if (count == 2)
@@ -339,7 +339,7 @@ namespace NewRemotingUnitTest
 			AggregateException thrownException = null;
 			Action<AggregateException> exceptionHandler = ex => thrownException = ex;
 			IWeakEvent<Action<int>> oneIntAsyncRemoteAvare = WeakEventBase.Create<Action<int>>(exceptionHandler, true, true);
-			oneIntAsyncRemoteAvare.Add(delegate(int i)
+			oneIntAsyncRemoteAvare.Add(i =>
 			{
 				count += i;
 				if (count == 2)
