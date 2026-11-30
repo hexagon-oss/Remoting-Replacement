@@ -359,7 +359,7 @@ namespace NewRemoting
 		{
 			if (_authenticationInformation != null && !string.IsNullOrEmpty(_authenticationInformation.CertificateFileName) && !string.IsNullOrEmpty(_authenticationInformation.CertificatePassword))
 			{
-				_serverCertificate = new X509Certificate2(_authenticationInformation.CertificateFileName, _authenticationInformation.CertificatePassword, X509KeyStorageFlags.MachineKeySet);
+				_serverCertificate = X509CertificateLoader.LoadPkcs12FromFile(_authenticationInformation.CertificateFileName, _authenticationInformation.CertificatePassword, X509KeyStorageFlags.MachineKeySet);
 			}
 
 			_listener = new TcpListener(IPAddress.Any, _networkPort);

@@ -41,7 +41,7 @@ namespace NewRemoting
 				byte[] infoBytes = Encoding.Unicode.GetBytes(versionText);
 				dataToAnalyze.Write(infoBytes, 0, infoBytes.Length);
 				byte[] firstBlock = new byte[1024];
-				stream.Read(firstBlock, 0, firstBlock.Length);
+				stream.ReadExactly(firstBlock, 0, firstBlock.Length);
 				dataToAnalyze.Write(firstBlock, 0, firstBlock.Length);
 				dataToAnalyze.Position = 0;
 

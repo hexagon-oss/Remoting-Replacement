@@ -16,7 +16,6 @@ using Nuke.Common.Tools.OpenCover;
 using Nuke.Common.Tools.ReportGenerator;
 using Nuke.Common.Utilities.Collections;
 using static Nuke.Common.EnvironmentInfo;
-using static Nuke.Common.IO.FileSystemTasks;
 using static Nuke.Common.IO.PathConstruction;
 using static Nuke.Common.Tools.DotNet.DotNetTasks;
 using static Nuke.Common.Tools.NuGet.NuGetTasks;
@@ -96,7 +95,7 @@ class Build : NukeBuild
 				.SetAssemblyVersion(GitVersion.AssemblySemVer)
 			    .SetFileVersion(GitVersion.AssemblySemFileVer)
 			    .SetInformationalVersion(GitVersion.InformationalVersion)
-			    .SetFramework("net8.0-windows")
+			    .SetFramework("net10.0-windows")
 		    );
 	    });
 
@@ -109,15 +108,15 @@ class Build : NukeBuild
 	    .Executes(() =>
 	    {
 			// The code was originally in the post-build step of RemotingClient, but that was wrong, since that runs before the publish step
-			string outDir = SourceDirectory / "RemotingClient" / "bin" / Configuration / "net8.0-windows";
+			string outDir = SourceDirectory / "RemotingClient" / "bin" / Configuration / "net10.0-windows";
 			string solutionDir = SourceDirectory;
 		    string[] commandsToExecute = new string[]
 		    {
-			    @$"xcopy /Y /D /I {outDir}\*.* {solutionDir}\RemotingServer\bin\{Configuration}\net8.0-windows",
-			    @$"xcopy /Y /E /S /I {outDir}\runtimes {solutionDir}\RemotingServer\bin\{Configuration}\net8.0-windows\runtimes",
-			    @$"xcopy /Y /D /I {solutionDir}\RemotingServer\bin\{Configuration}\net8.0-windows {solutionDir}\NewRemotingUnitTest\bin\{Configuration}\net8.0-windows",
-			    @$"xcopy /Y /D /I {outDir}\*.* {solutionDir}\NewRemotingUnitTest\bin\{Configuration}\net8.0-windows",
-			    @$"xcopy /Y /E /S /I {outDir}\runtimes {solutionDir}\NewRemotingUnitTest\bin\{Configuration}\net8.0-windows\runtimes"
+			    @$"xcopy /Y /D /I {outDir}\*.* {solutionDir}\RemotingServer\bin\{Configuration}\net10.0-windows",
+			    @$"xcopy /Y /E /S /I {outDir}\runtimes {solutionDir}\RemotingServer\bin\{Configuration}\net10.0-windows\runtimes",
+			    @$"xcopy /Y /D /I {solutionDir}\RemotingServer\bin\{Configuration}\net10.0-windows {solutionDir}\NewRemotingUnitTest\bin\{Configuration}\net10.0-windows",
+			    @$"xcopy /Y /D /I {outDir}\*.* {solutionDir}\NewRemotingUnitTest\bin\{Configuration}\net10.0-windows",
+			    @$"xcopy /Y /E /S /I {outDir}\runtimes {solutionDir}\NewRemotingUnitTest\bin\{Configuration}\net10.0-windows\runtimes"
 		    };
 
 			foreach (var cmd in commandsToExecute)
@@ -152,7 +151,7 @@ class Build : NukeBuild
 			    .SetVersion(GitVersion.SemVer)
 			    .SetInformationalVersion(GitVersion.InformationalVersion));
 
-		    var publishDir = SourceDirectory / "RemotingServer" / "bin" / Configuration / "net8.0-windows" / "publish";
+		    var publishDir = SourceDirectory / "RemotingServer" / "bin" / Configuration / "net10.0-windows" / "publish";
 
 		    NuGetPack(s => s
 				    .SetBasePath(publishDir)

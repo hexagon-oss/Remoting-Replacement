@@ -212,7 +212,8 @@ namespace NewRemoting
 			{
 				if (!string.IsNullOrEmpty(_clientAuthentication.CertificateFileName))
 				{
-					_certificate = new X509Certificate2(_clientAuthentication.CertificateFileName,
+					_certificate = X509CertificateLoader.LoadPkcs12FromFile(
+						_clientAuthentication.CertificateFileName,
 						_clientAuthentication.CertificatePassword,
 						X509KeyStorageFlags.MachineKeySet | X509KeyStorageFlags.UserKeySet);
 					SslClientAuthenticationOptions options = new SslClientAuthenticationOptions
