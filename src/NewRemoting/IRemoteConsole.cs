@@ -14,8 +14,8 @@
 		/// Input, output and error streams can be redirected.
 		/// </summary>
 		IProcess CreateProcess(string commandLine, bool enableUserInterfaceInteraction = false,
-			string fileListPath = null, string workingDirectory = null, bool redirectStandardOutput = false,
+			string? fileListPath = null, string? workingDirectory = null, bool redirectStandardOutput = false,
 			bool redirectStandardError = false, bool redirectStandardInput = false, bool fireAndForget = false,
-			bool useCsrc = false, string paexec_args = null);
+			bool useCsrc = false, string? paexecArgs = null);
 	}
 }

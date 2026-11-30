@@ -27,7 +27,7 @@ namespace NewRemoting
 		/// <summary>
 		/// Constructor, use factory methods to create instances of that type.
 		/// </summary>
-		private Credentials(string username, string password, string domainName, AuthenticationInformation certificate)
+		private Credentials(string? username, string? password, string? domainName, AuthenticationInformation? certificate)
 		{
 			Username = username;
 			Password = password;
@@ -38,16 +38,15 @@ namespace NewRemoting
 		/// <summary>
 		/// The username. NULL if not set.
 		/// </summary>
-		public string Username
+		public string? Username
 		{
 			get;
-			private set;
 		}
 
 		/// <summary>
 		/// Returns the domain qualified user name "Domain\UserName"
 		/// </summary>
-		public string DomainQualifiedUsername
+		public string? DomainQualifiedUsername
 		{
 			get
 			{
@@ -58,25 +57,23 @@ namespace NewRemoting
 		/// <summary>
 		/// The corresponding password. NULL if not set.
 		/// </summary>
-		public string Password
+		public string? Password
 		{
 			get;
-			private set;
 		}
 
 		/// <summary>
 		/// The domain / computer name of the user account.
 		/// </summary>
-		public string DomainName
+		public string? DomainName
 		{
 			get;
-			private set;
 		}
 
 		/// <summary>
 		/// The certificate filename.
 		/// </summary>
-		public AuthenticationInformation Certificate
+		public AuthenticationInformation? Certificate
 		{
 			get;
 		}
@@ -84,7 +81,7 @@ namespace NewRemoting
 		/// <summary>
 		/// Creates remote credentials for a username and a corresponding password
 		/// </summary>
-		public static Credentials CreateLocal(string username, string password, AuthenticationInformation certificate)
+		public static Credentials CreateLocal(string? username, string? password, AuthenticationInformation? certificate)
 		{
 			return Create(username, password, Environment.MachineName, certificate);
 		}
@@ -93,12 +90,12 @@ namespace NewRemoting
 		/// Creates remote credentials for a username and a corresponding password, also supply domain or computer name of user account
 		/// </summary>
 		/// <exception cref="ArgumentNullException">Parameter was null</exception>
-		public static Credentials Create(string username, string password, string domainName, AuthenticationInformation certificate)
+		public static Credentials Create(string? username, string? password, string? domainName, AuthenticationInformation? certificate)
 		{
 			return new Credentials(username ?? string.Empty, password ?? string.Empty, domainName ?? string.Empty, certificate);
 		}
 
-		public bool Equals(Credentials other)
+		public bool Equals(Credentials? other)
 		{
 			if (other == null)
 			{
@@ -108,7 +105,7 @@ namespace NewRemoting
 			return string.Equals(Password, other.Password) && string.Equals(DomainName, other.DomainName) && string.Equals(Username, other.Username);
 		}
 
-		public override bool Equals(object obj)
+		public override bool Equals(object? obj)
 		{
 			if (ReferenceEquals(null, obj))
 			{
@@ -145,6 +142,11 @@ namespace NewRemoting
 			{
 				task.Invoke();
 				return;
+			}
+
+			if (Username == null)
+			{
+				throw new InvalidOperationException("For Impersonate, either specify full credentials or none");
 			}
 
 			Impersonator.RunImpersonated(Username, DomainName, Password, task);

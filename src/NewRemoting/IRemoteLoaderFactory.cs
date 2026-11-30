@@ -17,7 +17,7 @@ namespace NewRemoting
 		/// <param name="remotePort">Network port to use</param>
 		/// <param name="startupLogger">A logger for logging startup errors</param>
 		/// <returns>An <see cref="IRemoteLoaderClient"/> instance that can be used to connect to the server process</returns>
-		IRemoteLoaderClient Create(Credentials remoteCredentials, string remoteHost, int remotePort = Client.DefaultNetworkPort, ILogger startupLogger = null);
+		IRemoteLoaderClient Create(Credentials remoteCredentials, string remoteHost, int remotePort = Client.DefaultNetworkPort, ILogger? startupLogger = null);
 
 		/// <summary>
 		/// Create a remoting server anywhere
@@ -28,7 +28,7 @@ namespace NewRemoting
 		/// <param name="shouldFileBeUploadedFunc">A function that determines whether the given file should be copied to the remote end during startup.</param>
 		/// <param name="startupLogger">A logger for logging startup errors</param>
 		/// <returns>An <see cref="IRemoteLoaderClient"/> instance that can be used to connect to the server process</returns>
-		IRemoteLoaderClient Create(Credentials remoteCredentials, string remoteHost, int remotePort, Func<FileInfo, bool> shouldFileBeUploadedFunc, ILogger startupLogger = null);
+		IRemoteLoaderClient Create(Credentials remoteCredentials, string remoteHost, int remotePort, Func<FileInfo, bool> shouldFileBeUploadedFunc, ILogger? startupLogger = null);
 
 		/// <summary>
 		/// Create a remoting server anywhere
@@ -44,6 +44,6 @@ namespace NewRemoting
 		/// <returns>An <see cref="IRemoteLoaderClient"/> instance that can be used to connect to the server process</returns>
 		IRemoteLoaderClient Create(Credentials remoteCredentials, string remoteHost, int remotePort,
 			FileHashCalculator fileHashCalculator,
-			Func<FileInfo, bool> shouldFileBeUploadedFunc, TimeSpan waitTimeBetweenPaExecExecute, string extraArguments, ILogger startupLogger = null);
+			Func<FileInfo, bool> shouldFileBeUploadedFunc, TimeSpan waitTimeBetweenPaExecExecute, string extraArguments, ILogger? startupLogger = null);
 	}
 }

@@ -28,7 +28,7 @@ namespace NewRemoting
 		private readonly IInstanceManager _instanceManager;
 		private readonly ConcurrentDictionary<string, JsonSerializerOptions> _cusBinaryFormatters;
 
-		public FormatterFactory(IInstanceManager instanceManager, IList<JsonConverter> externalSurrogateList = null)
+		public FormatterFactory(IInstanceManager instanceManager, IList<JsonConverter>? externalSurrogateList = null)
 		{
 			_instanceManager = instanceManager;
 			_externalSurrogateList = externalSurrogateList ?? new List<JsonConverter>();

@@ -25,12 +25,12 @@ namespace NewRemoting
 		private readonly string _extraArguments;
 		private readonly TimeSpan _remoteProcessConnectionTimeout = TimeSpan.FromSeconds(120);
 
-		private IRemoteServerService _remoteServer;
-		private Client _remotingClient;
+		private IRemoteServerService? _remoteServer;
+		private Client? _remotingClient;
 
 		public RemoteLoaderWindowsClient(Credentials remoteCredentials, string remoteHost, int remotePort,
 			FileHashCalculator fileHashCalculator,
-			Func<FileInfo, bool> shouldFileBeUploadedFunc, TimeSpan waitTimeBetweenPaExecExecute, string extraArguments, ILogger logger = null)
+			Func<FileInfo, bool> shouldFileBeUploadedFunc, TimeSpan waitTimeBetweenPaExecExecute, string extraArguments, ILogger? logger = null)
 			: base(remoteCredentials, remoteHost, waitTimeBetweenPaExecExecute, logger)
 		{
 			RemotePort = remotePort;
@@ -62,7 +62,7 @@ namespace NewRemoting
 		/// Gets the internal remote client reference.
 		/// May be required for advanced service queries.
 		/// </summary>
-		public Client RemoteClient => _remotingClient;
+		public Client? RemoteClient => _remotingClient;
 
 		private void UploadBinaries(DirectoryInfo directory, string folder)
 		{

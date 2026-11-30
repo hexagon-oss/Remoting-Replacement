@@ -19,11 +19,13 @@ namespace NewRemoting
 		{
 			if (method is MethodInfo mi)
 			{
+				Constructor = null!;
 				Method = mi;
 				_methodName = method.Name;
 			}
 			else if (method is ConstructorInfo ci)
 			{
+				Method = null!;
 				Constructor = ci;
 				_methodName = ci.Name;
 			}
@@ -33,15 +35,18 @@ namespace NewRemoting
 			}
 
 			Arguments = args;
+			Proxy = null!;
+			TargetType = method.DeclaringType!;
 		}
 
 		public ManualInvocation(Type expectedReturnType)
 		{
 			_methodName = "Type " + expectedReturnType.Name;
-			Method = null;
-			Constructor = null;
+			Method = null!;
+			Constructor = null!;
 			TargetType = expectedReturnType;
-			Arguments = null;
+			Arguments = null!;
+			Proxy = null!;
 		}
 
 		public object GetArgumentValue(int index)
@@ -69,21 +74,21 @@ namespace NewRemoting
 			throw new NotImplementedException();
 		}
 
-		public void SetArgumentValue(int index, object value)
+		public void SetArgumentValue(int index, object? value)
 		{
 			throw new NotImplementedException();
 		}
 
 		public object[] Arguments { get; }
-		public Type[] GenericArguments { get; }
-		public object InvocationTarget { get; }
+		public Type[]? GenericArguments { get; }
+		public object? InvocationTarget { get; }
 		public MethodInfo Method { get; }
-		public MethodInfo MethodInvocationTarget { get; }
+		public MethodInfo? MethodInvocationTarget { get; }
 
 		public ConstructorInfo Constructor { get; }
 
 		public object Proxy { get; set; }
-		public object ReturnValue { get; set; }
+		public object? ReturnValue { get; set; }
 		public Type TargetType { get; }
 
 		public override string ToString()

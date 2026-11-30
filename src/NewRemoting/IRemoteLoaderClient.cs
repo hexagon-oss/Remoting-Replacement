@@ -14,7 +14,7 @@ namespace NewRemoting
 		/// <summary>
 		/// Get the internal <see cref="Client"/> instance, to perform advanced service queries.
 		/// </summary>
-		Client RemoteClient
+		Client? RemoteClient
 		{
 			get;
 		}

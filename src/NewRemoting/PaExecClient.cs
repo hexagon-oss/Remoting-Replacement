@@ -37,7 +37,7 @@ namespace NewRemoting
 		private ILogger _logger;
 
 		private ResetableCancellationTokenSource _internalCancellationTokenSource;
-		private IProcess _process;
+		private IProcess? _process;
 
 		/// <summary>
 		/// Prepare starting a remote process
@@ -54,7 +54,7 @@ namespace NewRemoting
 		/// </summary>
 		/// <exception cref="ArgumentNullException">Thrown if credentials are null</exception>
 		/// <exception cref="ArgumentException">Thrown if host name is invalid</exception>
-		public PaExecClient(Credentials remoteCredentials, string remoteHost, TimeSpan waitTimeBetweenPaExecExecute, ILogger logger = null)
+		public PaExecClient(Credentials remoteCredentials, string remoteHost, TimeSpan waitTimeBetweenPaExecExecute, ILogger? logger = null)
 		{
 			if (remoteCredentials == null)
 			{
@@ -68,7 +68,7 @@ namespace NewRemoting
 
 			_waitTimeBetweenPaExecExecute = waitTimeBetweenPaExecExecute;
 
-			_root = new DirectoryInfo(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location));
+			_root = new DirectoryInfo(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location) ?? string.Empty);
 			RemoteHost = remoteHost;
 			_remoteCredentials = remoteCredentials;
 
@@ -85,7 +85,7 @@ namespace NewRemoting
 		/// <summary>
 		/// Output data received from process. LogLevel is either Information (for normal output) or Error (for output on the error pipe)
 		/// </summary>
-		public event Action<string, LogLevel> OutputDataReceived;
+		public event Action<string, LogLevel>? OutputDataReceived;
 
 		protected ILogger Logger => _logger;
 
@@ -112,7 +112,7 @@ namespace NewRemoting
 					if (_internalCancellationTokenSource != null)
 					{
 						_internalCancellationTokenSource.Dispose();
-						_internalCancellationTokenSource = null;
+						_internalCancellationTokenSource = null!;
 					}
 				}
 			}
@@ -124,7 +124,7 @@ namespace NewRemoting
 			GC.SuppressFinalize(this);
 		}
 
-		internal static IProcess CreateProcessLocal(string executableName, string arguments, string workingDir = null)
+		internal static IProcess CreateProcessLocal(string executableName, string arguments, string? workingDir = null)
 		{
 			var startInfo = new ProcessStartInfo
 			{
@@ -236,10 +236,10 @@ namespace NewRemoting
 		/// <param name="dependenciesFile">Name of a file containing dependencies to upload (or null)</param>
 		/// <param name="remoteFileDirectory">Temp directory where the executable should be copied to. Will be created if doesn't exist yet</param>
 		/// <param name="arguments">Arguments to remote program</param>
-		/// <param name="paexec_args">PA exec additional arguments</param>
+		/// <param name="paexecArgs"></param>
 		/// <returns>A process instance, pointing to the remote process</returns>
 		/// <exception cref="RemoteAccessException">Error sharing local folder</exception>
-		protected virtual IProcess CreateProcessOnRemoteMachine(CancellationToken externalCancellation, string processName, string dependenciesFile, string remoteFileDirectory, string arguments, string paexec_args)
+		protected virtual IProcess CreateProcessOnRemoteMachine(CancellationToken externalCancellation, string processName, string dependenciesFile, string remoteFileDirectory, string arguments, string? paexecArgs)
 		{
 			var remoteConsole = new RemoteConsole(RemoteHost, _remoteCredentials);
 			// 1. Because not all systems use the same folder for %TEMP% we read the path from remote system.
@@ -285,7 +285,7 @@ namespace NewRemoting
 			// Launch remote loader
 			var commandLaunch = FormattableString.Invariant($"\"{Path.Combine(workingDirectory, processName)}\" {arguments}");
 			_logger.LogInformation("Execute command {0} on {1}", commandLaunch, RemoteHost);
-			return remoteConsole.CreateProcess(commandLaunch, false, dependenciesFile, workingDirectory, true, true, false, false, false, paexec_args);
+			return remoteConsole.CreateProcess(commandLaunch, false, dependenciesFile, workingDirectory, true, true, false, false, false, paexecArgs);
 		}
 
 		/// <summary>
@@ -300,8 +300,8 @@ namespace NewRemoting
 		/// <param name="paexecArgs">args passed to paexec</param>
 		/// <param name="clientConnectionLogger">a logger</param>
 		/// <returns>The created process. Do NOT dispose the returned process instance directly, but dispose the <see cref="PaExecClient"/> instance instead.</returns>
-		public virtual IProcess LaunchProcess(CancellationToken externalToken, bool? isRemoteHostOnLocalMachine, string processName, string arguments,
-			string dependenciesFile, string remoteFileDirectory, string paexecArgs = null, ILogger clientConnectionLogger = null)
+		public virtual IProcess? LaunchProcess(CancellationToken externalToken, bool? isRemoteHostOnLocalMachine, string processName, string arguments,
+			string dependenciesFile, string remoteFileDirectory, string? paexecArgs = null, ILogger? clientConnectionLogger = null)
 		{
 			clientConnectionLogger?.LogInformation($"LaunchProcess {processName}");
 
