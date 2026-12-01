@@ -38,15 +38,15 @@ namespace NewRemotingUnitTest
 		public void CreateInvoker()
 		{
 			WeakEvent<Action> weakEvent = new WeakEvent<Action>(null, null);
-			var methodInfo = GetType().GetMethod("PrintSomething");
+			var methodInfo = GetType().GetMethod(nameof(PrintSomething)) ?? throw new InvalidOperationException("Method not found");
 			var invoker = weakEvent.CreateInvoker(methodInfo);
 			invoker(this, new object[] { "foo", "boo" });
 
-			methodInfo = GetType().GetMethod("PrintSomethingValueTypes");
+			methodInfo = GetType().GetMethod(nameof(PrintSomethingValueTypes)) ?? throw new InvalidOperationException("Method not found");
 			invoker = weakEvent.CreateInvoker(methodInfo);
 			invoker(this, new object[] { 5, 6 });
 
-			methodInfo = GetType().GetMethod("AddIntegers");
+			methodInfo = GetType().GetMethod(nameof(AddIntegers)) ?? throw new InvalidOperationException("Method not found");
 			invoker = weakEvent.CreateInvoker(methodInfo);
 			invoker(this, new object[] { 5, 10, 100 });
 		}
@@ -55,14 +55,14 @@ namespace NewRemotingUnitTest
 		public void CreateInvokerWrongParameterLength()
 		{
 			WeakEvent<Action> weakEvent = new WeakEvent<Action>(null, null);
-			Exception ex = null;
+			Exception? ex = null;
 
 			// wrong parameter length
-			var methodInfo = GetType().GetMethod("AddIntegers");
+			var methodInfo = GetType().GetMethod(nameof(AddIntegers)) ?? throw new InvalidOperationException("Method not found");
 			var invoker = weakEvent.CreateInvoker(methodInfo);
 			invoker(this, new object[] { 5, 10, 100, 1000 });
 
-			methodInfo = GetType().GetMethod("AddIntegers");
+			methodInfo = GetType().GetMethod(nameof(AddIntegers)) ?? throw new InvalidOperationException("Method not found");
 			invoker = weakEvent.CreateInvoker(methodInfo);
 			try
 			{
@@ -79,9 +79,9 @@ namespace NewRemotingUnitTest
 		[Test]
 		public void WrongTypes()
 		{
-			Exception ex = null;
+			Exception? ex = null;
 			WeakEvent<Action> weakEvent = new WeakEvent<Action>(null, null);
-			var methodInfo = GetType().GetMethod("AddIntegers");
+			var methodInfo = GetType().GetMethod(nameof(AddIntegers)) ?? throw new InvalidOperationException("Method not found");
 			var invoker = weakEvent.CreateInvoker(methodInfo);
 			try
 			{
@@ -156,7 +156,7 @@ namespace NewRemotingUnitTest
 
 			eventSink._lastArguments.Clear();
 			eventSource.FireMultiArgumentEvent(null, null, null, 0.0);
-			Assert.That(eventSink._lastArguments, Is.EquivalentTo(new object[] { null, null, null, 0.0 }));
+			Assert.That(eventSink._lastArguments, Is.EquivalentTo(new object?[] { null, null, null, 0.0 }));
 
 			eventSink._lastArguments.Clear();
 			eventSource.FireMultiArgumentEvent(5, "foo", "boo", 50.0);
@@ -187,7 +187,7 @@ namespace NewRemotingUnitTest
 		public void TargetIsRemovedAfterCollected()
 		{
 			var eventSource = new EventSource();
-			var eventSink = new EventSink();
+			EventSink? eventSink = new EventSink();
 			eventSource.TwoIntegerEvent += eventSink.TwoIntegerSink;
 
 			eventSource.FireTwoIntegerEvent(10, 5);
@@ -216,7 +216,7 @@ namespace NewRemotingUnitTest
 			eventSource.StringEvent += eventSink.StringSink;
 			eventSource.StringEvent += eventSink.ThrowsAnException;
 
-			AggregateException aggregateException = null;
+			AggregateException? aggregateException = null;
 			try
 			{
 				eventSource.FireStringEvent("foo");
@@ -227,7 +227,8 @@ namespace NewRemotingUnitTest
 			}
 
 			Assert.That(eventSink._lastArguments, Is.EquivalentTo(new object[] { "foo", "foo", "foo" }));
-			Assert.That(aggregateException.InnerExceptions.Count, Is.EqualTo(4));
+			Assert.That(aggregateException, Is.Not.Null);
+			Assert.That(aggregateException!.InnerExceptions.Count, Is.EqualTo(4));
 		}
 
 		[Test]
@@ -238,7 +239,7 @@ namespace NewRemotingUnitTest
 			const int REPEATCOUNT = 100;
 			Barrier start = new Barrier(THREADCOUNT + 1);
 			Thread[] thrads = new Thread[THREADCOUNT];
-			Exception exceptionInThread = null;
+			Exception? exceptionInThread = null;
 			var eventSource = new EventSource();
 
 			var threadIds = new int[THREADCOUNT];
@@ -315,7 +316,8 @@ namespace NewRemotingUnitTest
 		{
 			int count = 0;
 
-			IWeakEvent<Action<int>> oneIntAsyncRemoteAvare = WeakEventBase.Create<Action<int>>(null, true, true);
+			AggregateException? unexpectedException = null;
+			IWeakEvent<Action<int>> oneIntAsyncRemoteAvare = WeakEventBase.Create<Action<int>>(ex => unexpectedException = ex, true, true);
 			oneIntAsyncRemoteAvare.Add(i =>
 			{
 				count += i;
@@ -330,13 +332,14 @@ namespace NewRemotingUnitTest
 			oneIntAsyncRemoteAvare.Raise(1);
 			Assert.That(() => oneIntAsyncRemoteAvare.ClientCount, Is.EqualTo(0).After(2000, 200));
 			Assert.That(count == 2);
+			Assert.That(unexpectedException, Is.Null);
 		}
 
 		[Test]
 		public void AsyncExceptionsAreHandled()
 		{
 			int count = 0;
-			AggregateException thrownException = null;
+			AggregateException? thrownException = null;
 			Action<AggregateException> exceptionHandler = ex => thrownException = ex;
 			IWeakEvent<Action<int>> oneIntAsyncRemoteAvare = WeakEventBase.Create<Action<int>>(exceptionHandler, true, true);
 			oneIntAsyncRemoteAvare.Add(i =>
@@ -357,20 +360,22 @@ namespace NewRemotingUnitTest
 		{
 			var eventSource = new EventSource();
 			var eventSink = new EventSink();
-			eventSink._barrier = new Barrier(2);
+			var barrier = new Barrier(2);
+			eventSink._barrier = barrier;
 			eventSource.OneIntEventAsync += eventSink.BlocksUntilSignal;
 			eventSource.FireOneIntEventAsync(0);
 			Assert.That(eventSink._lastArguments.Count, Is.EqualTo(0));
-			eventSink._barrier.SignalAndWait(); // continue BlocksUntilSignal
+			barrier.SignalAndWait(); // continue BlocksUntilSignal
 
-			eventSink._barrier.SignalAndWait(); // wait until all tasks completed
+			barrier.SignalAndWait(); // wait until all tasks completed
 			Assert.That(eventSink._lastArguments.Count, Is.EqualTo(1));
+			Assert.That(eventSource.AsyncException, Is.Null);
 		}
 
 		[Test]
 		public void BlockingSubscriberOfAyncEventDoesNotBlockOthers()
 		{
-			AggregateException caughtException = null;
+			AggregateException? caughtException = null;
 			Barrier nonBlockingHandlerExecuted = new Barrier(6);
 			IWeakEvent<Action> weakEvent = WeakEventBase.Create<Action>(ex => caughtException = ex, true);
 
@@ -392,7 +397,7 @@ namespace NewRemotingUnitTest
 		[Test]
 		public void CreateWeakEventWithCustomDelegateType()
 		{
-			string localString = null;
+			string? localString = null;
 			IWeakEvent<CustomDelegateType> weakEventWithCustomDelegateType = WeakEventBase.Create<CustomDelegateType>();
 			weakEventWithCustomDelegateType.Add(str => localString = str);
 			Assert.That(localString, Is.Null);
@@ -403,10 +408,10 @@ namespace NewRemotingUnitTest
 		private sealed class EventSink
 		{
 			private readonly int _threadIndex;
-			public readonly List<object> _lastArguments = new List<object>();
+			public readonly List<object?> _lastArguments = new List<object?>();
 			public int _lastResult;
-			public int[] _threadIds;
-			public Barrier _barrier;
+			public int[] _threadIds = Array.Empty<int>();
+			public Barrier? _barrier;
 
 			public EventSink()
 			{
@@ -424,9 +429,9 @@ namespace NewRemotingUnitTest
 				_lastArguments.AddRange(new object[] { arg1, arg2 });
 			}
 
-			public void MultiArgumentSink(int? arg1, object arg2, string arg3, double arg4)
+			public void MultiArgumentSink(int? arg1, object? arg2, string? arg3, double arg4)
 			{
-				_lastArguments.AddRange(new[] { arg1, arg2, arg3, arg4 });
+				_lastArguments.AddRange(new object?[] { arg1, arg2, arg3, arg4 });
 			}
 
 			public void StringSink(string message)
@@ -445,9 +450,10 @@ namespace NewRemotingUnitTest
 
 			public void BlocksUntilSignal(int index)
 			{
-				_barrier.SignalAndWait();
+				Barrier barrier = _barrier ?? throw new InvalidOperationException("Barrier must be initialized");
+				barrier.SignalAndWait();
 				_lastArguments.Add(index);
-				_barrier.SignalAndWait();
+				barrier.SignalAndWait();
 			}
 
 			// ReSharper disable once MemberCanBeMadeStatic.Local
@@ -466,11 +472,19 @@ namespace NewRemotingUnitTest
 		private sealed class EventSource
 		{
 			private readonly IWeakEvent<Action<int>> _oneIntEvent = WeakEventBase.Create<Action<int>>();
-			private readonly IWeakEvent<Action<int>> _oneIntAsync = WeakEventBase.Create<Action<int>>(null, true);
+			private readonly IWeakEvent<Action<int>> _oneIntAsync;
+
 			private readonly IWeakEvent<Action<int, int>> _twoIntEvent = WeakEventBase.Create<Action<int, int>>();
 			private readonly IWeakEvent<Action<string>> _stringEvent = WeakEventBase.Create<Action<string>>();
-			private readonly IWeakEvent<Action<int?, object, string, double>> _multiArgumentEvent = WeakEventBase.Create<Action<int?, object, string, double>>();
+			private readonly IWeakEvent<Action<int?, object?, string?, double>> _multiArgumentEvent = WeakEventBase.Create<Action<int?, object?, string?, double>>();
 			private readonly IWeakEvent<Action<string>> _stringEventRemoteAware = WeakEventBase.Create<Action<string>>(null, false, true);
+
+			public AggregateException? AsyncException;
+
+			public EventSource()
+			{
+				_oneIntAsync = WeakEventBase.Create<Action<int>>(ex => AsyncException = ex, true);
+			}
 
 			public event Action<int, int> TwoIntegerEvent
 			{
@@ -537,7 +551,7 @@ namespace NewRemotingUnitTest
 				}
 			}
 
-			public event Action<int?, object, string, double> MultiArgumentEvent
+			public event Action<int?, object?, string?, double> MultiArgumentEvent
 			{
 				add
 				{
@@ -581,7 +595,7 @@ namespace NewRemotingUnitTest
 				_stringEventRemoteAware.Raise(arg);
 			}
 
-			public void FireMultiArgumentEvent(int? arg1, object arg2, string arg3, double arg4)
+			public void FireMultiArgumentEvent(int? arg1, object? arg2, string? arg3, double arg4)
 			{
 				_multiArgumentEvent.Raise(arg1, arg2, arg3, arg4);
 			}

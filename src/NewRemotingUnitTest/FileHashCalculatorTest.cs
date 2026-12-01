@@ -18,7 +18,7 @@ namespace NewRemotingUnitTest
 			FileHashCalculator streamHashCalculator = new();
 			Stopwatch sw = Stopwatch.StartNew();
 			FileInfo ownFile = new FileInfo(Assembly.GetExecutingAssembly().Location);
-			DirectoryInfo di = ownFile.Directory;
+			DirectoryInfo di = ownFile.Directory ?? throw new InvalidOperationException("Test assembly directory not found");
 			Dictionary<FileInfo, byte[]> hashCodes = new();
 			foreach (var file in di.GetFiles("*.*", SearchOption.AllDirectories))
 			{
@@ -37,7 +37,7 @@ namespace NewRemotingUnitTest
 		{
 			FileHashCalculator hashCalculator = new();
 			FileInfo ownFile = new FileInfo(Assembly.GetExecutingAssembly().Location);
-			DirectoryInfo di = ownFile.Directory;
+			DirectoryInfo di = ownFile.Directory ?? throw new InvalidOperationException("Test assembly directory not found");
 			// These files are actually the same
 			string firstFile = Path.Combine(di.FullName, "NewRemoting.dll");
 			string secondFile = Path.Combine(di.FullName, "NewRemoting.dll");
@@ -52,7 +52,7 @@ namespace NewRemotingUnitTest
 		{
 			FileHashCalculator hashCalculator = new();
 			FileInfo ownFile = new FileInfo(Assembly.GetExecutingAssembly().Location);
-			DirectoryInfo di = ownFile.Directory;
+			DirectoryInfo di = ownFile.Directory ?? throw new InvalidOperationException("Test assembly directory not found");
 			string firstFile = Path.Combine(di.FullName, "NewRemoting.dll");
 			string secondFile = Path.Combine(di.FullName, "NewRemotingUnitTest.dll");
 

@@ -70,7 +70,7 @@ namespace NewRemotingUnitTest
 		[TestCase(@"test.exe", false, true, true, true, "list.txt", "C:\\Temp",
 			@"\\TestHost -u TestDomain\TestUser -p TestPw -dfr -w ""C:\Temp"" -f -clist list.txt -c test.exe")]
 		public void CreateProcess(string cmdLine, bool interactive, bool redirectStandardOutput,
-			bool redirectStandardError, bool redirectStandardInput, string filesListPath, string workingDirectory,
+			bool redirectStandardError, bool redirectStandardInput, string? filesListPath, string? workingDirectory,
 			string expectedArguments)
 		{
 			_processWrapperFactoryMock.Setup(a => a.CreateProcess()).Returns(_processMock.Object);
@@ -88,7 +88,7 @@ namespace NewRemotingUnitTest
 			@"\\TestHost -u TestDomain\TestUser -p TestPw -d -cnodel -dfr -w ""temp"" -csrc %temp%\test.exe -c test.exe")]
 		[TestCase(@"%temp%\test.exe", false, null, "temp",
 			@"\\TestHost -u TestDomain\TestUser -p TestPw -d -cnodel -dfr -w ""temp"" %temp%\test.exe")]
-		public void CreateProcessConsole(string cmdLine, bool extraPath, string filesListPath, string workingDirectory,
+		public void CreateProcessConsole(string cmdLine, bool extraPath, string? filesListPath, string workingDirectory,
 			string expectedArguments)
 		{
 			_processWrapperFactoryMock.Setup(a => a.CreateProcess()).Returns(_processMock.Object);

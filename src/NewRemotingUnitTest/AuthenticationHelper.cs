@@ -11,8 +11,8 @@ namespace NewRemotingUnitTest
 {
 	internal class AuthenticationHelper
 	{
-		private string _mCertificateFileName;
-		private string _mConfigFile;
+		private string _mCertificateFileName = null!;
+		private string _mConfigFile = null!;
 
 		public string ConfigFile
 		{
@@ -37,18 +37,13 @@ namespace NewRemotingUnitTest
 			try
 			{
 				// create a key pair using the default parameters
-				CertificateRequest certificateRequest = null;
-				AsymmetricAlgorithm algorithm = null;
-				if (rsa)
+				using AsymmetricAlgorithm algorithm = rsa ? RSA.Create() : ECDsa.Create();
+				CertificateRequest certificateRequest = algorithm switch
 				{
-					algorithm = RSA.Create();
-					certificateRequest = new CertificateRequest("cn=localhost", algorithm as RSA, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
-				}
-				else
-				{
-					algorithm = ECDsa.Create();
-					certificateRequest = new CertificateRequest("cn=localhost", algorithm as ECDsa, HashAlgorithmName.SHA256);
-				}
+					RSA key => new CertificateRequest("cn=localhost", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1),
+					ECDsa key => new CertificateRequest("cn=localhost", key, HashAlgorithmName.SHA256),
+					_ => throw new InvalidOperationException("Unsupported certificate key algorithm")
+				};
 
 				X509Certificate2 cert = certificateRequest.CreateSelfSigned(notBefore, DateTimeOffset.UtcNow.AddDays(365 * 100));
 				cert.FriendlyName = "RemoteLoaderClientTest";

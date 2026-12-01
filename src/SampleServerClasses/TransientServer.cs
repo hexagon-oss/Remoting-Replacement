@@ -59,7 +59,7 @@ namespace SampleServerClasses
 			GC.SuppressFinalize(this);
 		}
 
-		public T? GetTransientInterface<T>()
+		T? ITransientServer.GetTransientInterface<T>()
 			where T : class
 		{
 			if (_client == null)
@@ -70,8 +70,8 @@ namespace SampleServerClasses
 			return _client.RequestRemoteInstance<T>();
 		}
 
-		public T? CreateTransientClass<T>()
-			where T : MarshalByRefObject
+		T? ITransientServer.CreateTransientClass<T>()
+			where T : class
 		{
 			if (_client == null)
 			{

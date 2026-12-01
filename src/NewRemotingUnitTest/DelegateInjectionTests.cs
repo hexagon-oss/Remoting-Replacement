@@ -27,7 +27,7 @@ namespace NewRemotingUnitTest
 
 		public interface ITestInterface
 		{
-			event Action<bool> OnSomethingHappens;
+			event Action<bool>? OnSomethingHappens;
 			void FireEvent();
 		}
 
@@ -37,7 +37,7 @@ namespace NewRemotingUnitTest
 			{
 			}
 
-			public event Action<bool> OnSomethingHappens;
+			public event Action<bool>? OnSomethingHappens;
 
 			public void FireEvent()
 			{

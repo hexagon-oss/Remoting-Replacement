@@ -86,7 +86,7 @@ namespace SampleServerClasses
 			return GetCurrentProcessId().ToString();
 		}
 
-		public virtual void RegisterCallback(ICallbackInterface cb)
+		public virtual void RegisterCallback(ICallbackInterface? cb)
 		{
 			_cb = cb;
 		}

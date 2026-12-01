@@ -1,5 +1,7 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Diagnostics;
+using System.Text.Json.Serialization;
 using System.Threading;
 using NewRemoting;
 using NewRemoting.Toolkit;
@@ -15,7 +17,7 @@ namespace NewRemotingUnitTest
 	{
 		private Process _serverProcess;
 		private Client _client;
-		private AuthenticationHelper _helper;
+		private readonly AuthenticationHelper? _helper;
 
 		public CrossAppDomainCancellationTokenSourceTest(bool withAuthentication)
 		{
@@ -33,7 +35,7 @@ namespace NewRemotingUnitTest
 			Assert.That(_serverProcess, Is.Not.Null);
 
 			// Port is currently hardcoded
-			_client = new Client("localhost", Client.DefaultNetworkPort, _helper == null ? null : new AuthenticationInformation(_helper.CertificateFileName, _helper.CertificatePassword), new ConnectionSettings());
+			_client = new Client("localhost", Client.DefaultNetworkPort, _helper == null ? null : new AuthenticationInformation(_helper.CertificateFileName, _helper.CertificatePassword), new ConnectionSettings(), new List<JsonConverter>());
 			_client.Start();
 		}
 
@@ -46,7 +48,7 @@ namespace NewRemotingUnitTest
 			{
 				_client.ShutdownServer();
 				_client.Dispose();
-				_client = null;
+				_client = null!;
 			}
 
 			if (_serverProcess != null)
@@ -54,7 +56,7 @@ namespace NewRemotingUnitTest
 				Assert.That(_serverProcess.WaitForExit(2000));
 				_serverProcess.Kill();
 				_serverProcess.Dispose();
-				_serverProcess = null;
+				_serverProcess = null!;
 			}
 		}
 

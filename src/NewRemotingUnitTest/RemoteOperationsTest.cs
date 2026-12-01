@@ -22,11 +22,11 @@ namespace NewRemotingUnitTest
 	[NonParallelizable]
 	public class RemoteOperationsTest
 	{
-		private Process _serverProcess;
-		private Client _client;
-		private string _dataReceived;
-		private string _dataReceived2;
-		private AuthenticationHelper _helper;
+		private Process? _serverProcess;
+		private Client? _client;
+		private string? _dataReceived;
+		private string? _dataReceived2;
+		private readonly AuthenticationHelper? _helper;
 		private int _currentProgress;
 		private int _currentProgress2;
 		private bool _callback0Triggered;
@@ -39,18 +39,20 @@ namespace NewRemotingUnitTest
 			}
 		}
 
+		private Client ActiveClient => _client ?? throw new InvalidOperationException("The client has not been started.");
+
 		public static void TestStaticRoutine(int progress)
 		{
 		}
 
-		public AuthenticationInformation CreateClientServer(bool interfaceOnly = false)
+		public AuthenticationInformation? CreateClientServer(bool interfaceOnly = false)
 		{
 			FileInfo fi = new FileInfo(Assembly.GetExecutingAssembly().Location);
-			var psi = new ProcessStartInfo(Path.Combine(fi.DirectoryName, "RemotingServer.exe"));
+			var psi = new ProcessStartInfo(Path.Combine(fi.DirectoryName ?? throw new InvalidOperationException("The test assembly has no directory."), "RemotingServer.exe"));
 
 			Console.WriteLine($"Attempting to start {psi.FileName}...");
 			Console.WriteLine($"Current directory is {Environment.CurrentDirectory}");
-			AuthenticationInformation authenticationInfo = _helper == null ? null : new AuthenticationInformation(_helper.CertificateFileName, _helper.CertificatePassword);
+			AuthenticationInformation? authenticationInfo = _helper == null ? null : new AuthenticationInformation(_helper.CertificateFileName, _helper.CertificatePassword);
 
 			_serverProcess = Process.Start(psi);
 			Assert.That(_serverProcess, Is.Not.Null);
@@ -149,7 +151,7 @@ namespace NewRemotingUnitTest
 		public void CanCreateInstanceWithNonDefaultCtor()
 		{
 			CreateClientServer();
-			var instance = _client.CreateRemoteInstance<MarshallableClass>("MyInstance");
+			var instance = ActiveClient.CreateRemoteInstance<MarshallableClass>("MyInstance");
 			Assert.That(instance.Name, Is.EqualTo("MyInstance"));
 		}
 
@@ -208,7 +210,7 @@ namespace NewRemotingUnitTest
 		{
 			CreateClientServer();
 			var server = CreateRemoteInstance();
-			var objectWithEvent = server.GetInterface<IMyComponentInterface>();
+			var objectWithEvent = server.GetInterface<IMyComponentInterface>() ?? throw new InvalidOperationException("The component interface was not returned.");
 			_dataReceived = null;
 			Assert.DoesNotThrow(() => objectWithEvent.TimeChanged += ObjectWithEventOnTimeChangedPrivate);
 		}
@@ -218,7 +220,7 @@ namespace NewRemotingUnitTest
 		{
 			CreateClientServer();
 			var server = CreateRemoteInstance();
-			var objectWithEvent = server.GetInterface<IMyComponentInterface>();
+			var objectWithEvent = server.GetInterface<IMyComponentInterface>() ?? throw new InvalidOperationException("The component interface was not returned.");
 			_dataReceived = null;
 			objectWithEvent.TimeChanged += ObjectWithEventOnTimeChanged;
 			objectWithEvent.StartTiming(TimeSpan.FromSeconds(1));
@@ -240,7 +242,7 @@ namespace NewRemotingUnitTest
 		{
 			CreateClientServer();
 			var server = CreateRemoteInstance();
-			var objectWithEvent = server.GetInterface<IMyComponentInterface>();
+			var objectWithEvent = server.GetInterface<IMyComponentInterface>() ?? throw new InvalidOperationException("The component interface was not returned.");
 			_dataReceived = null;
 			objectWithEvent.TimeChanged += ObjectWithEventOnTimeChanged;
 			objectWithEvent.StartTiming(TimeSpan.Zero);
@@ -292,7 +294,7 @@ namespace NewRemotingUnitTest
 		{
 			CreateClientServer();
 			IMarshallInterface server = CreateRemoteInstance();
-			var cb = new CallbackImpl();
+			CallbackImpl? cb = new CallbackImpl();
 			cb.InvokeCallback("Hi!");
 			server.RegisterEventOnCallback(cb);
 			cb.InvokeCallback("Test String");
@@ -300,17 +302,17 @@ namespace NewRemotingUnitTest
 			Assert.That(server.DeregisterEvent(), Is.EqualTo("Test String"));
 			cb.InvokeCallback("Nothing happens now");
 			Assert.That(server.DeregisterEvent(), Is.EqualTo("Test String"));
-			server.RegisterEventOnCallback(null);
+			server.RegisterEventOnCallback(null!);
 			Assert.That(server.DeregisterEvent(), Is.EqualTo("Test String"));
 
 			GC.Collect();
 			GC.WaitForPendingFinalizers();
-			_client.ForceGc();
+			ActiveClient.ForceGc();
 			cb.InvokeCallback("Maybe this crashes?"); // Yes, it does with V0.3.2
 			cb = null;
 			GC.Collect();
 			GC.WaitForPendingFinalizers();
-			_client.ForceGc();
+			ActiveClient.ForceGc();
 			server.DeregisterEvent();
 		}
 
@@ -329,7 +331,7 @@ namespace NewRemotingUnitTest
 		{
 			CreateClientServer();
 			var arguments = new ConstructorArgument(new ReferencedComponent() { ComponentName = "ClientUnderTest" });
-			var service = _client.CreateRemoteInstance<ServiceClass>(arguments);
+			var service = ActiveClient.CreateRemoteInstance<ServiceClass>(arguments);
 
 			// This calls the server, who calls back into the client. So we get something that the client generated
 			string roundTrippedAnswer = service.DoSomething();
@@ -382,18 +384,18 @@ namespace NewRemotingUnitTest
 			var name = new AssemblyName(
 				"System.Management, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a");
 			var assembly = Assembly.Load(name);
-			Type t = assembly.GetType("System.Management.ManagementObjectSearcher", true);
+			Type t = assembly.GetType("System.Management.ManagementObjectSearcher", true) ?? throw new TypeLoadException("ManagementObjectSearcher was not found.");
 			var instance = Activator.CreateInstance(t, "SELECT * FROM Win32_BIOS");
 
 			Assert.That(instance, Is.Not.Null);
-			((IDisposable)instance).Dispose();
+			((IDisposable)(instance ?? throw new InvalidOperationException("ManagementObjectSearcher could not be created."))).Dispose();
 		}
 
 		[Test]
 		public void UseRemoteSystemManagement()
 		{
 			CreateClientServer();
-			var bios = _client.CreateRemoteInstance<CheckBiosVersion>();
+			var bios = ActiveClient.CreateRemoteInstance<CheckBiosVersion>();
 
 			string[] versions = bios.GetBiosVersions();
 			Console.WriteLine($"Server bios versions are: {string.Join(", ", versions)}.");
@@ -424,7 +426,7 @@ namespace NewRemotingUnitTest
 			catch (DivideByZeroException x)
 			{
 				Assert.That(x, Is.Not.Null);
-				Assert.That(x.StackTrace.Contains("DoIntegerDivide")); // The private method on the remote side that actually throws
+				Assert.That(x.StackTrace, Does.Contain("DoIntegerDivide")); // The private method on the remote side that actually throws
 				Console.WriteLine(x);
 			}
 
@@ -467,7 +469,7 @@ namespace NewRemotingUnitTest
 				Assert.That(x.InnerException, Is.Not.Null);
 				Assert.That(x.InnerExceptions.Count, Is.EqualTo(1));
 				Assert.That(x.InnerExceptions[0] is AggregateException);
-				var aggregates = x.InnerExceptions[0] as AggregateException;
+				var aggregates = x.InnerExceptions[0] as AggregateException ?? throw new InvalidOperationException("The inner exception is not an aggregate exception.");
 				Assert.That(aggregates.InnerExceptions.Count, Is.EqualTo(2));
 			}
 		}
@@ -476,7 +478,7 @@ namespace NewRemotingUnitTest
 		public void GetRemotingServerService()
 		{
 			CreateClientServer();
-			var serverService = _client.RequestRemoteInstance<IRemoteServerService>();
+			var serverService = ActiveClient.RequestRemoteInstance<IRemoteServerService>() ?? throw new InvalidOperationException("The server service was not returned.");
 			Assert.That(serverService.Ping());
 		}
 
@@ -511,11 +513,11 @@ namespace NewRemotingUnitTest
 		[Test]
 		public void TwoClientsCanConnect()
 		{
-			AuthenticationInformation authenticationInfo = CreateClientServer();
-			var client2 = new Client("localhost", Client.DefaultNetworkPort, authenticationInfo, new ConnectionSettings());
+			AuthenticationInformation? authenticationInfo = CreateClientServer();
+			var client2 = new Client("localhost", Client.DefaultNetworkPort, authenticationInfo, new ConnectionSettings(), new List<JsonConverter>());
 			client2.Start();
 
-			var firstInstance = _client.CreateRemoteInstance<MarshallableClass>();
+			var firstInstance = ActiveClient.CreateRemoteInstance<MarshallableClass>();
 			var secondInstance = client2.CreateRemoteInstance<MarshallableClass>();
 			Assert.That(secondInstance, Is.Not.EqualTo(firstInstance));
 
@@ -539,7 +541,7 @@ namespace NewRemotingUnitTest
 		public void CanRegisterUnregisterEvents()
 		{
 			CreateClientServer();
-			IMarshallInterface instance = _client.CreateRemoteInstance<MarshallableClass>();
+			IMarshallInterface instance = ActiveClient.CreateRemoteInstance<MarshallableClass>();
 
 			_dataReceived = null;
 			instance.DoCallbackOnEvent("Test string");
@@ -579,7 +581,7 @@ namespace NewRemotingUnitTest
 		public void ForwardCallback()
 		{
 			CreateClientServer();
-			IMarshallInterface instance = _client.CreateRemoteInstance<MarshallableClass>();
+			IMarshallInterface instance = ActiveClient.CreateRemoteInstance<MarshallableClass>();
 			_currentProgress = 0;
 			_currentProgress2 = 0;
 			instance.RegisterEvent(ProgressFeedback);
@@ -597,7 +599,7 @@ namespace NewRemotingUnitTest
 		public void ForwardStaticCallbackThrows()
 		{
 			CreateClientServer();
-			IMarshallInterface instance = _client.CreateRemoteInstance<MarshallableClass>();
+			IMarshallInterface instance = ActiveClient.CreateRemoteInstance<MarshallableClass>();
 			Assert.Throws<InvalidRemotingOperationException>(() => instance.RegisterEvent(TestStaticRoutine));
 		}
 
@@ -718,7 +720,7 @@ namespace NewRemotingUnitTest
 		{
 			CreateClientServer();
 			EventHandling();
-			IMarshallInterface instance = _client.CreateRemoteInstance<MarshallableClass>(nameof(RemovingAnAlreadyRemovedDelegateDoesNothing));
+			IMarshallInterface instance = ActiveClient.CreateRemoteInstance<MarshallableClass>(nameof(RemovingAnAlreadyRemovedDelegateDoesNothing));
 
 			_dataReceived = null;
 			instance.DoCallbackOnEvent("Test string");
@@ -828,12 +830,12 @@ namespace NewRemotingUnitTest
 		{
 			CreateClientServer();
 			var server = CreateRemoteInstance();
-			var component = server.GetComponent();
+			ReferencedComponent? component = server.GetComponent();
 			Assert.That(component, Is.Not.Null);
 			component = null;
 			GC.Collect();
 			GC.WaitForPendingFinalizers();
-			_client.ForceGc();
+			ActiveClient.ForceGc();
 			// This may just recreate a new remote reference, so this test is not very expressive.
 			// But we can't keep a reference to the object to check whether it is properly GC'd.
 			Assert.That(server.GetComponent(), Is.Not.Null);
@@ -843,14 +845,14 @@ namespace NewRemotingUnitTest
 		public void VerifyMatchingServer()
 		{
 			CreateClientServer();
-			Assert.That(_client.VerifyMatchingServer(), Is.Null);
+			Assert.That(ActiveClient.VerifyMatchingServer(), Is.Null);
 		}
 
 		public void EventHandling()
 		{
 			int expectedCounter = 0;
 
-			var instance = _client.CreateRemoteInstance<MarshallableClass>();
+			var instance = ActiveClient.CreateRemoteInstance<MarshallableClass>();
 			instance.DoCallbackOnEvent("Utest");
 
 			ExecuteCallbacks(instance, 4, 10,  ref expectedCounter);
@@ -867,7 +869,7 @@ namespace NewRemotingUnitTest
 		public void ParallelGetObjectInstance()
 		{
 			CreateClientServer();
-			var server = _client.CreateRemoteInstance<MarshallableClass>();
+			var server = ActiveClient.CreateRemoteInstance<MarshallableClass>();
 			server.CreateCalc();
 			SimpleCalc localCalc = new SimpleCalc();
 			Parallel.For(0, 100, x =>
@@ -876,10 +878,11 @@ namespace NewRemotingUnitTest
 				{
 					var calc = server.DetermineCalc();
 					Assert.That(calc, Is.Not.Null);
+					calc = calc ?? throw new InvalidOperationException("The calculator was not returned.");
 					double result = calc.Add(x, x);
 					Assert.That(result, Is.EqualTo(2 * x).Within(1E-10));
 
-					_client.ForceGc();
+					ActiveClient.ForceGc();
 					calc.DooFoo(localCalc);
 				}
 			});
@@ -889,7 +892,7 @@ namespace NewRemotingUnitTest
 		public void TestSealedProxy()
 		{
 			CreateClientServer();
-			var server = _client.CreateRemoteInstance<MarshallableClass>();
+			var server = ActiveClient.CreateRemoteInstance<MarshallableClass>();
 			object instance = server.GetSealedClass();
 
 			IMyComponentInterface interf = (IMyComponentInterface)instance;
@@ -904,7 +907,7 @@ namespace NewRemotingUnitTest
 		public void TestFastArgumentPassing()
 		{
 			CreateClientServer();
-			var server = _client.CreateRemoteInstance<MarshallableClass>();
+			var server = ActiveClient.CreateRemoteInstance<MarshallableClass>();
 			Assert.That(server.TakeSomeArguments(10, 2000, 2000, 10.0), Is.True);
 			Assert.That(server.TakeSomeMoreArguments(10, 2000, 2000, 10.0f), Is.True);
 		}
@@ -913,10 +916,10 @@ namespace NewRemotingUnitTest
 		public void TestTypeAsArguments()
 		{
 			CreateClientServer();
-			var server = _client.CreateRemoteInstance<MarshallableClass>();
+			var server = ActiveClient.CreateRemoteInstance<MarshallableClass>();
 			var result = server.ProcessListOfTypes();
 			Assert.That(result, Is.Empty);
-			result = server.ProcessListOfTypes(typeof(string), typeof(Int32), typeof(bool), null);
+			result = server.ProcessListOfTypes(typeof(string), typeof(Int32), typeof(bool), null!);
 			Assert.That(string.IsNullOrWhiteSpace(result), Is.False);
 		}
 
@@ -924,7 +927,7 @@ namespace NewRemotingUnitTest
 		public void UseStructAsArgument()
 		{
 			CreateClientServer();
-			var server = _client.CreateRemoteInstance<MarshallableClass>();
+			var server = ActiveClient.CreateRemoteInstance<MarshallableClass>();
 			var sent = new CustomSerializableObject();
 			sent.Time = DateTime.Now;
 			sent.Value = 100;
@@ -938,7 +941,7 @@ namespace NewRemotingUnitTest
 		public void UseStructAsReturnType()
 		{
 			CreateClientServer();
-			var server = _client.CreateRemoteInstance<MarshallableClass>();
+			var server = ActiveClient.CreateRemoteInstance<MarshallableClass>();
 			var result = server.GetStruct();
 			Assert.That(result.Data1, Is.EqualTo(10));
 			Assert.That(result.Data2, Is.EqualTo(24.22).Within(1E-10));
@@ -1061,7 +1064,7 @@ namespace NewRemotingUnitTest
 
 				if (j % 2 == 0)
 				{
-					_client.ForceGc();
+					ActiveClient.ForceGc();
 				}
 
 				instance.AnEvent2 -= CallbackMethod;
@@ -1070,14 +1073,14 @@ namespace NewRemotingUnitTest
 
 		private MarshallableClass CreateRemoteInstance()
 		{
-			return _client.CreateRemoteInstance<MarshallableClass>();
+			return ActiveClient.CreateRemoteInstance<MarshallableClass>();
 		}
 
 		private IMarshallInterface CreateInstance(bool remote, string name)
 		{
 			if (remote)
 			{
-				return _client.CreateRemoteInstance<MarshallableClass>(name);
+				return ActiveClient.CreateRemoteInstance<MarshallableClass>(name);
 			}
 			else
 			{
@@ -1111,7 +1114,7 @@ namespace NewRemotingUnitTest
 				HasBeenCalled = false;
 			}
 
-			public event Action<string> Callback;
+			public event Action<string>? Callback;
 
 			public bool HasBeenCalled { get; set; }
 
@@ -1128,7 +1131,7 @@ namespace NewRemotingUnitTest
 
 		private sealed class EventSink
 		{
-			public string Data
+			public string? Data
 			{
 				get;
 				set;
@@ -1149,7 +1152,7 @@ namespace NewRemotingUnitTest
 		{
 			public override ClassRequiringExternalSerialization Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
 			{
-				string s = string.Empty;
+				string? s = string.Empty;
 				while (reader.Read())
 				{
 					if (reader.TokenType == JsonTokenType.EndObject)
@@ -1157,7 +1160,7 @@ namespace NewRemotingUnitTest
 						break;
 					}
 
-					string propertyName = reader.GetString()!;
+					string? propertyName = reader.GetString();
 					reader.Read();
 					switch (propertyName)
 					{
@@ -1169,7 +1172,7 @@ namespace NewRemotingUnitTest
 					}
 				}
 
-				return new ClassRequiringExternalSerialization(s)
+				return new ClassRequiringExternalSerialization(s ?? throw new JsonException("Data cannot be null"))
 				{
 					WasSerialized = true
 				};

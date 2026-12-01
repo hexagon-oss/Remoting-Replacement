@@ -35,7 +35,7 @@ namespace NewRemotingUnitTest
 		public void AuthenticationSuccessful()
 		{
 			FileInfo fi = new FileInfo(Assembly.GetExecutingAssembly().Location);
-			var psi = new ProcessStartInfo(Path.Combine(fi.DirectoryName, "RemotingServer.exe"));
+			var psi = new ProcessStartInfo(Path.Combine(fi.DirectoryName ?? throw new InvalidOperationException("Test assembly directory not found"), "RemotingServer.exe"));
 
 			using (var serverProcess = Process.Start(psi))
 			{
@@ -55,7 +55,7 @@ namespace NewRemotingUnitTest
 		public void AuthenticationOfClientWrongPassword()
 		{
 			FileInfo fi = new FileInfo(Assembly.GetExecutingAssembly().Location);
-			var psi = new ProcessStartInfo(Path.Combine(fi.DirectoryName, "RemotingServer.exe"));
+			var psi = new ProcessStartInfo(Path.Combine(fi.DirectoryName ?? throw new InvalidOperationException("Test assembly directory not found"), "RemotingServer.exe"));
 
 			Debug.WriteLine($"Attempting to start {psi.FileName}...");
 			Debug.WriteLine($"Current directory is {Environment.CurrentDirectory}");
@@ -77,7 +77,7 @@ namespace NewRemotingUnitTest
 		public void AuthenticationOfClientCertificateNotInStoreWorks()
 		{
 			FileInfo fi = new FileInfo(Assembly.GetExecutingAssembly().Location);
-			var psi = new ProcessStartInfo(Path.Combine(fi.DirectoryName, "RemotingServer.exe"));
+			var psi = new ProcessStartInfo(Path.Combine(fi.DirectoryName ?? throw new InvalidOperationException("Test assembly directory not found"), "RemotingServer.exe"));
 
 			using (var serverProcess = Process.Start(psi))
 			{
@@ -95,7 +95,7 @@ namespace NewRemotingUnitTest
 		public void AuthenticationOfClientDifferentCertificate()
 		{
 			FileInfo fi = new FileInfo(Assembly.GetExecutingAssembly().Location);
-			var psi = new ProcessStartInfo(Path.Combine(fi.DirectoryName, "RemotingServer.exe"));
+			var psi = new ProcessStartInfo(Path.Combine(fi.DirectoryName ?? throw new InvalidOperationException("Test assembly directory not found"), "RemotingServer.exe"));
 			var configAndAuthenticationClient = AuthenticationHelper.CreateAuthenticationInfo();
 			var configAndAuthenticationServer = AuthenticationHelper.CreateAuthenticationInfo();
 

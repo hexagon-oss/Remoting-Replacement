@@ -13,6 +13,10 @@ namespace NewRemoting.Toolkit
 		{
 			var ts = new CancellationTokenSource();
 			token.Register(() => ts.Cancel());
+			if (token.IsCancellationRequested)
+			{
+				ts.Cancel();
+			}
 			return ts.Token;
 		}
 	}

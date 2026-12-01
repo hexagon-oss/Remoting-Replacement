@@ -48,7 +48,7 @@ namespace NewRemotingUnitTest
 			string name2 = _instanceManager.RegisterRealObjectAndGetId(myInstance, "1");
 			Assert.That(name2, Is.EqualTo(name1));
 
-			var myInstance2 = _instanceManager.GetObjectFromId(name1, "type1", "method1", out bool wasDelegateTarget);
+			bool wasDelegateTarget = _instanceManager.GetObjectFromId(name1, "type1", "method1", out object? myInstance2);
 			Assert.That(ReferenceEquals(myInstance, myInstance2));
 			Assert.That(!wasDelegateTarget);
 		}
@@ -62,7 +62,7 @@ namespace NewRemotingUnitTest
 			Assert.That(name2, Is.EqualTo(name1));
 
 			_instanceManager.Remove(name1, "1", false);
-			var myInstance2 = _instanceManager.GetObjectFromId(name2, "type1", "method1", out bool wasDelegateTarget);
+			bool wasDelegateTarget = _instanceManager.GetObjectFromId(name2, "type1", "method1", out object? myInstance2);
 			Assert.That(ReferenceEquals(myInstance, myInstance2));
 			Assert.That(wasDelegateTarget, Is.False);
 		}
@@ -72,13 +72,13 @@ namespace NewRemotingUnitTest
 		{
 			var myInstance = new MarshallableClass();
 			var myInstanceId = _instanceManager.ProcessIdentifier + "id";
-			_instanceManager.AddInstance(myInstance, myInstanceId, "1", typeof(MarshallableClass), typeof(MarshallableClass).AssemblyQualifiedName, true);
+			_instanceManager.AddInstance(myInstance, myInstanceId, "1", typeof(MarshallableClass), typeof(MarshallableClass).AssemblyQualifiedName!, true);
 #pragma warning disable CS0618
 			var ii = _instanceManager.QueryInstanceInfo(myInstanceId);
 #pragma warning restore CS0618
 			Assert.That(ii.ReferenceBitVector, Is.EqualTo(1));
 			Assert.That(!ii.IsReleased);
-			_instanceManager.AddInstance(myInstance, myInstanceId, "2", typeof(MarshallableClass), typeof(MarshallableClass).AssemblyQualifiedName, true);
+			_instanceManager.AddInstance(myInstance, myInstanceId, "2", typeof(MarshallableClass), typeof(MarshallableClass).AssemblyQualifiedName!, true);
 #pragma warning disable CS0618
 			ii = _instanceManager.QueryInstanceInfo(myInstanceId);
 #pragma warning restore CS0618
@@ -160,14 +160,14 @@ namespace NewRemotingUnitTest
 		public void AddInstanceMultipleTimes()
 		{
 			var myInstance = new MarshallableClass("Instance1");
-			_instanceManager.AddInstance(myInstance, "A", "1", myInstance.GetType(), myInstance.GetType().AssemblyQualifiedName, false);
+			_instanceManager.AddInstance(myInstance, "A", "1", myInstance.GetType(), myInstance.GetType().AssemblyQualifiedName!, false);
 			var my2ndInstance = new MarshallableClass("Instance2");
-			var addedInstance = _instanceManager.AddInstance(my2ndInstance, "A", "1", my2ndInstance.GetType(), my2ndInstance.GetType().AssemblyQualifiedName, false);
+			var addedInstance = _instanceManager.AddInstance(my2ndInstance, "A", "1", my2ndInstance.GetType(), my2ndInstance.GetType().AssemblyQualifiedName!, false);
 			Assert.That(ReferenceEquals(myInstance, addedInstance));
 			Assert.That(!ReferenceEquals(my2ndInstance, addedInstance));
 
 			// If the last argument is true, the same operation throws
-			Assert.Throws<InvalidOperationException>(() => _instanceManager.AddInstance(my2ndInstance, "A", "1", my2ndInstance.GetType(), my2ndInstance.GetType().AssemblyQualifiedName, true));
+			Assert.Throws<InvalidOperationException>(() => _instanceManager.AddInstance(my2ndInstance, "A", "1", my2ndInstance.GetType(), my2ndInstance.GetType().AssemblyQualifiedName!, true));
 		}
 	}
 }

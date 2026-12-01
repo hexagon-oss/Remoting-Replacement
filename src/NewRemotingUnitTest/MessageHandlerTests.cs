@@ -25,12 +25,12 @@ namespace NewRemotingUnitTest
 		{
 			_builder = new DefaultProxyBuilder();
 			_proxy = new ProxyGenerator(_builder);
-			_instanceManager = new InstanceManager(_proxy, null);
+			_instanceManager = new InstanceManager(_proxy, NullLogger.Instance);
 			_formatterFactory = new FormatterFactory(_instanceManager);
 
-			_handler = new MessageHandler(_instanceManager, _formatterFactory, null);
+			_handler = new MessageHandler(_instanceManager, _formatterFactory, NullLogger.Instance);
 			// A client side has only one server, so there's also only one interceptor and only one server side
-			_sideInterceptor = new ClientSideInterceptor(string.Empty, string.Empty, true, null, new MemoryStream(), Handler, Mock.Of<ILogger>());
+			_sideInterceptor = new ClientSideInterceptor(string.Empty, string.Empty, true, new ConnectionSettings(), new MemoryStream(), Handler, Mock.Of<ILogger>());
 			Handler.AddInterceptor(_sideInterceptor);
 			_sideInterceptor.Start();
 		}
@@ -39,7 +39,6 @@ namespace NewRemotingUnitTest
 		public void TearDown()
 		{
 			_sideInterceptor.Dispose();
-			_sideInterceptor = null;
 		}
 
 		[Test]
@@ -112,7 +111,7 @@ namespace NewRemotingUnitTest
 			Handler.EncodeException(ldue, bw);
 			long encodingLength = ms.Position;
 			ms.Position = 0;
-			ExceptionWithCustomerProperty decoded = MessageHandler.DecodeException(br, "Dummy", Handler) as ExceptionWithCustomerProperty;
+			ExceptionWithCustomerProperty? decoded = MessageHandler.DecodeException(br, "Dummy", Handler) as ExceptionWithCustomerProperty;
 			long decodingLength = ms.Position;
 			Assert.That(decoded, Is.Not.Null);
 			Assert.That(decoded.InnerException, Is.Not.Null);

@@ -126,7 +126,7 @@ namespace NewRemotingUnitTest
 		private sealed class EventSource
 		{
 			private readonly IWeakEvent<Action> _noArgWeakEvent = WeakEventBase.Create<Action>();
-			public event Action NormalNoArgEvent;
+			public event Action? NormalNoArgEvent;
 
 			public event Action WeakNoArgEvent
 			{
@@ -148,7 +148,7 @@ namespace NewRemotingUnitTest
 
 			public void FireNormalNoArgEvent()
 			{
-				NormalNoArgEvent();
+				NormalNoArgEvent!();
 			}
 
 			public void FireNormalEventWithActionInvoker()

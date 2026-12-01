@@ -6,7 +6,7 @@ using System.Linq;
 using System.Security.Cryptography.X509Certificates;
 using System.Text.Json.Serialization;
 using System.Threading;
-using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using NewRemoting;
 using NUnit.Framework;
 
@@ -24,8 +24,8 @@ namespace NewRemotingUnitTest
 		public sealed class LocalExecution
 		{
 			private static Credentials _remoteCredentials = Credentials.Create("Administrator", "Administrator", "localhost", null);
-			private AuthenticationHelper _helper;
-			private AuthenticationInformation _authenticationInfo;
+			private readonly AuthenticationHelper? _helper;
+			private AuthenticationInformation? _authenticationInfo;
 
 			public LocalExecution(bool withCertificate)
 			{
@@ -73,7 +73,7 @@ namespace NewRemotingUnitTest
 				// if the socket exception already happened we catch the remotingException throw after the one second wait.
 				try
 				{
-					client.Connect(errorTokenSource.Token, null);
+					client.Connect(errorTokenSource.Token, NullLogger.Instance);
 				}
 				catch (RemotingException e)
 				{
@@ -100,7 +100,7 @@ namespace NewRemotingUnitTest
 				{
 					CancellationTokenSource errorTokenSource = new CancellationTokenSource();
 					errorTokenSource.CancelAfter(TimeSpan.FromSeconds(20));
-					client.Connect(errorTokenSource.Token, null);
+					client.Connect(errorTokenSource.Token, NullLogger.Instance);
 					Assert.That(errorTokenSource.IsCancellationRequested, Is.False);
 					RemoteObjectWithSlowMethods remObject = client.CreateObject<RemoteObjectWithSlowMethods>();
 					remObject.Sleep(TimeSpan.FromSeconds(1));
@@ -124,9 +124,11 @@ namespace NewRemotingUnitTest
 				{
 					CancellationTokenSource errorTokenSource = new CancellationTokenSource();
 					errorTokenSource.CancelAfter(TimeSpan.FromSeconds(20));
-					client.Connect(errorTokenSource.Token, null);
+					client.Connect(errorTokenSource.Token, NullLogger.Instance);
 					Assert.That(errorTokenSource.IsCancellationRequested, Is.False);
-					client.RemoteClient.Dispose(); // This should not normally be done, but we want RemoteLoaderWindowsClient to keep the valid reference here
+					var remoteClient = client.RemoteClient;
+					Assert.That(remoteClient, Is.Not.Null);
+					remoteClient.Dispose(); // This should not normally be done, but we want RemoteLoaderWindowsClient to keep the valid reference here
 					Assert.Throws<RemotingException>(() => client.CreateObject<RemoteObjectWithSlowMethods>());
 				}
 				finally
@@ -141,7 +143,7 @@ namespace NewRemotingUnitTest
 				using (IRemoteLoaderClient client = new RemoteLoaderWindowsClient(_remoteCredentials, "127.0.0.1", Client.DefaultNetworkPort, new FileHashCalculator(), f => true, TimeSpan.FromSeconds(2), string.Empty))
 				{
 					CancellationTokenSource errorTokenSource = new CancellationTokenSource();
-					Assert.That(client.Connect(true, errorTokenSource.Token, new List<JsonConverter>(), null));
+					Assert.That(client.Connect(true, errorTokenSource.Token, new List<JsonConverter>(), NullLogger.Instance));
 				}
 			}
 
@@ -151,8 +153,8 @@ namespace NewRemotingUnitTest
 				using (IRemoteLoaderClient client = new RemoteLoaderWindowsClient(_remoteCredentials, "127.0.0.1", Client.DefaultNetworkPort, new FileHashCalculator(), f => true, TimeSpan.FromSeconds(2), string.Empty))
 				{
 					CancellationTokenSource errorTokenSource = new CancellationTokenSource();
-					Assert.That(client.Connect(true, errorTokenSource.Token, new List<JsonConverter>(), null));
-					Assert.That(!client.Connect(true, errorTokenSource.Token, new List<JsonConverter>(), null));
+					Assert.That(client.Connect(true, errorTokenSource.Token, new List<JsonConverter>(), NullLogger.Instance));
+					Assert.That(!client.Connect(true, errorTokenSource.Token, new List<JsonConverter>(), NullLogger.Instance));
 				}
 			}
 
@@ -198,7 +200,7 @@ namespace NewRemotingUnitTest
 			{
 				using (IRemoteLoaderClient remoteLoaderClient = new RemoteLoaderFactory().Create(RemoteCredentials, "127.0.0.1"))
 				{
-					remoteLoaderClient.Connect(CancellationToken.None, null);
+					remoteLoaderClient.Connect(CancellationToken.None, NullLogger.Instance);
 					var dirInfo = remoteLoaderClient.CreateObject<DirectoryInfo>(new object[] { "C:\\" });
 					var subDirs = dirInfo.GetDirectories();
 					foreach (var subDir in subDirs)
@@ -213,7 +215,7 @@ namespace NewRemotingUnitTest
 			{
 				using (IRemoteLoaderClient remoteLoaderClient = new RemoteLoaderFactory().Create(RemoteCredentials, RemoteHost))
 				{
-					remoteLoaderClient.Connect(CancellationToken.None, null);
+					remoteLoaderClient.Connect(CancellationToken.None, NullLogger.Instance);
 					var dirInfo = remoteLoaderClient.CreateObject<DirectoryInfo>(new object[] { "C:\\" });
 					var subDirs = dirInfo.GetDirectories();
 					foreach (var subDir in subDirs)
@@ -238,7 +240,7 @@ namespace NewRemotingUnitTest
 			{
 				using (IRemoteLoaderClient remoteLoaderClient = new RemoteLoaderFactory().Create(RemoteCredentials, RemoteHost))
 				{
-					remoteLoaderClient.Connect(CancellationToken.None, null);
+					remoteLoaderClient.Connect(CancellationToken.None, NullLogger.Instance);
 					var dirInfo = remoteLoaderClient.CreateObject<DirectoryInfo>(new object[] { "C:\\" });
 					var subDirs = dirInfo.GetDirectories();
 					foreach (var subDir in subDirs)
@@ -253,17 +255,19 @@ namespace NewRemotingUnitTest
 			{
 				using (IRemoteLoaderClient remoteLoaderClient1 = new RemoteLoaderFactory().Create(_remoteCredentials, "127.0.0.1"))
 				{
-					remoteLoaderClient1.Connect(CancellationToken.None, null);
+					remoteLoaderClient1.Connect(CancellationToken.None, NullLogger.Instance);
 
 					using (IRemoteLoaderClient remoteLoaderClient2 = new RemoteLoaderFactory().Create(_remoteCredentials, "127.0.0.1"))
 					{
-						remoteLoaderClient2.Connect(CancellationToken.None, null);
+						remoteLoaderClient2.Connect(CancellationToken.None, NullLogger.Instance);
 
 						var testObjectRemote2 = remoteLoaderClient2.CreateObject<TestObject>();
 						var testObjectRemote1 = remoteLoaderClient1.CreateObject<TestObject>();
 						var id = Guid.NewGuid().ToString();
 						ServiceContainer.AddService(new TestObject());
-						Assert.That(ServiceContainer.GetService<TestObject>().ProcessId, Is.EqualTo(Process.GetCurrentProcess().Id));
+						var service = ServiceContainer.GetService<TestObject>();
+						Assert.That(service, Is.Not.Null);
+						Assert.That(service.ProcessId, Is.EqualTo(Process.GetCurrentProcess().Id));
 
 						Assert.That(testObjectRemote1.ProcessId, Is.Not.EqualTo(Process.GetCurrentProcess().Id));
 						Assert.That(testObjectRemote2.ProcessId, Is.Not.EqualTo(Process.GetCurrentProcess().Id));
@@ -279,7 +283,7 @@ namespace NewRemotingUnitTest
 				{
 					// check if cancellation works, timeout here is shorter than the 10 seconds one in Connect implementation
 					CancellationTokenSource timeoutCts = new CancellationTokenSource(100);
-					Assert.Throws<OperationCanceledException>(() => client.Connect(true, timeoutCts.Token, new List<JsonConverter>(), null));
+					Assert.Throws<OperationCanceledException>(() => client.Connect(true, timeoutCts.Token, new List<JsonConverter>(), NullLogger.Instance));
 				}
 			}
 
@@ -289,7 +293,7 @@ namespace NewRemotingUnitTest
 				using (IRemoteLoaderClient client = new RemoteLoaderFactory().Create(RemoteCredentials, "wrongRemote"))
 				{
 					CancellationTokenSource errorTokenSource = new CancellationTokenSource();
-					Assert.Throws<RemotingException>(() => client.Connect(true, errorTokenSource.Token, new List<JsonConverter>(), null));
+					Assert.Throws<RemotingException>(() => client.Connect(true, errorTokenSource.Token, new List<JsonConverter>(), NullLogger.Instance));
 				}
 			}
 
@@ -299,7 +303,7 @@ namespace NewRemotingUnitTest
 				using (IRemoteLoaderClient client = new RemoteLoaderFactory().Create(RemoteCredentials, RemoteHost))
 				{
 					CancellationTokenSource errorTokenSource = new CancellationTokenSource();
-					Assert.That(client.Connect(true, errorTokenSource.Token, new List<JsonConverter>(), null));
+					Assert.That(client.Connect(true, errorTokenSource.Token, new List<JsonConverter>(), NullLogger.Instance));
 				}
 			}
 
@@ -309,8 +313,8 @@ namespace NewRemotingUnitTest
 				using (IRemoteLoaderClient client = new RemoteLoaderFactory().Create(RemoteCredentials, RemoteHost))
 				{
 					CancellationTokenSource errorTokenSource = new CancellationTokenSource();
-					Assert.That(client.Connect(true, errorTokenSource.Token, new List<JsonConverter>(), null));
-					Assert.That(!client.Connect(true, errorTokenSource.Token, new List<JsonConverter>(), null));
+					Assert.That(client.Connect(true, errorTokenSource.Token, new List<JsonConverter>(), NullLogger.Instance));
+					Assert.That(!client.Connect(true, errorTokenSource.Token, new List<JsonConverter>(), NullLogger.Instance));
 				}
 			}
 

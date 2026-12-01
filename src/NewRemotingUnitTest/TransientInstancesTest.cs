@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 using NewRemoting;
 using NUnit.Framework;
@@ -14,10 +15,10 @@ namespace NewRemotingUnitTest
 	[TestFixture]
 	public class TransientInstancesTest
 	{
-		private Process _serverProcess;
-		private Client _client;
-		private string _dataReceived;
-		private ITransientServer _transientServer;
+		private Process? _serverProcess;
+		private Client? _client;
+		private string? _dataReceived;
+		private ITransientServer? _transientServer;
 
 		[OneTimeSetUp]
 		public void OneTimeSetUp()
@@ -26,7 +27,7 @@ namespace NewRemotingUnitTest
 			Assert.That(_serverProcess, Is.Not.Null);
 
 			// Port is currently hardcoded
-			_client = new Client("localhost", Client.DefaultNetworkPort, null, new ConnectionSettings());
+			_client = new Client("localhost", Client.DefaultNetworkPort, null, new ConnectionSettings(), new List<JsonConverter>());
 			_client.Start();
 		}
 
@@ -62,7 +63,7 @@ namespace NewRemotingUnitTest
 		{
 			if (_transientServer != null)
 			{
-				_client.ForceGc();
+				_client!.ForceGc();
 				_transientServer.Dispose();
 				_transientServer = null;
 			}
@@ -72,10 +73,10 @@ namespace NewRemotingUnitTest
 		public void SimpleTestCase()
 		{
 			var firstServer = GetTransientServer();
-			var firstImpl = _client.CreateRemoteInstance<MarshallableClass>();
+			var firstImpl = _client!.CreateRemoteInstance<MarshallableClass>();
 			var secondImpl = firstServer.CreateTransientClass<MarshallableClass>();
 			Assert.That(firstImpl.GetCurrentProcessId(), Is.Not.EqualTo(Environment.ProcessId));
-			Assert.That(secondImpl.GetCurrentProcessId(), Is.Not.EqualTo(Environment.ProcessId));
+			Assert.That(secondImpl!.GetCurrentProcessId(), Is.Not.EqualTo(Environment.ProcessId));
 			Assert.That(secondImpl.GetCurrentProcessId(), Is.Not.EqualTo(firstImpl.GetCurrentProcessId()));
 		}
 
@@ -84,7 +85,7 @@ namespace NewRemotingUnitTest
 		{
 			var firstServer = GetTransientServer();
 			var secondImpl = firstServer.CreateTransientClass<MarshallableClass>();
-			Assert.That(secondImpl.AddValues(10, 20), Is.EqualTo(30));
+			Assert.That(secondImpl!.AddValues(10, 20), Is.EqualTo(30));
 
 			MemoryStream ms = new MemoryStream();
 			byte[] data = new byte[10 * 1024 * 1024];
@@ -100,7 +101,7 @@ namespace NewRemotingUnitTest
 			var firstServer = GetTransientServer();
 			var secondImpl = firstServer.CreateTransientClass<MarshallableClass>();
 			var cb = new TransientCallbackImpl();
-			secondImpl.RegisterCallback(cb);
+			secondImpl!.RegisterCallback(cb);
 			secondImpl.DoCallback();
 			Assert.That(cb.HasCallbackOccurred, Is.True);
 			secondImpl.RegisterCallback(null);
@@ -115,7 +116,8 @@ namespace NewRemotingUnitTest
 		public void RegisterEvent()
 		{
 			var server = GetTransientServer();
-			IMarshallInterface instance = server.CreateTransientClass<MarshallableClass>();
+			IMarshallInterface? instance = server.CreateTransientClass<MarshallableClass>();
+			Assert.NotNull(instance);
 
 			_dataReceived = null;
 			instance.DoCallbackOnEvent("Test string");
@@ -136,14 +138,15 @@ namespace NewRemotingUnitTest
 		[Test]
 		public void GetWithManyInterfaces()
 		{
-			_transientServer = _client.CreateRemoteInstance<TransientServer>();
+			_transientServer = _client?.CreateRemoteInstance<TransientServer>();
+			Assert.NotNull(_transientServer);
 			_transientServer.Init(Client.DefaultNetworkPort + 2);
-			IDisposable ds = _transientServer.CreateTransientClass<WithManyInterfaces>();
+			IDisposable? ds = _transientServer.CreateTransientClass<WithManyInterfaces>();
 			Assert.That(ds, Is.Not.Null);
 			Assert.That(ds is IMarshallInterface);
 			ds.Dispose();
 
-			IMarshallInterface im = _transientServer.CreateTransientClass<WithManyInterfaces>();
+			IMarshallInterface? im = _transientServer.CreateTransientClass<WithManyInterfaces>();
 			Assert.That(im, Is.Not.Null);
 			Assert.That(im.StringProcessId(), Is.Not.Null);
 			ds = (IDisposable)im;
@@ -152,9 +155,10 @@ namespace NewRemotingUnitTest
 
 		private ITransientServer GetTransientServer()
 		{
-			_transientServer = _client.CreateRemoteInstance<TransientServer>();
+			_transientServer = _client?.CreateRemoteInstance<TransientServer>();
+			Assert.NotNull(_transientServer);
 			_transientServer.Init(Client.DefaultNetworkPort + 2);
-			var ids = _client.InstanceIdentifiers();
+			var ids = _client!.InstanceIdentifiers();
 			Debug.WriteLine($"Local instance id is {ids.Local}. Remote instance id is {ids.Remote}");
 			return _transientServer;
 		}
@@ -172,7 +176,7 @@ namespace NewRemotingUnitTest
 				private set;
 			}
 
-			public event Action<string> Callback;
+			public event Action<string>? Callback;
 
 			public void FireSomeAction(string nameOfAction)
 			{

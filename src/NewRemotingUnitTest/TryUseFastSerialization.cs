@@ -24,11 +24,11 @@ namespace NewRemotingUnitTest
 		[SetUp]
 		public void SetUp()
 		{
-			_instanceManager = new InstanceManager(new ProxyGenerator(), null);
+			_instanceManager = new InstanceManager(new ProxyGenerator(), NullLogger.Instance);
 			_streamMock = new Mock<Stream>();
 			_streamMock.Setup(x => x.CanRead).Returns(true);
 			_messageHandler = new MessageHandler(_instanceManager, new FormatterFactory(_instanceManager), NullLogger.Instance);
-			_messageHandler.AddInterceptor(new ClientSideInterceptor("OtherSide", "ThisSide", true, new ConnectionSettings(), _streamMock.Object, _messageHandler, null));
+			_messageHandler.AddInterceptor(new ClientSideInterceptor("OtherSide", "ThisSide", true, new ConnectionSettings(), _streamMock.Object, _messageHandler, NullLogger.Instance));
 		}
 
 		[Test]
@@ -39,7 +39,7 @@ namespace NewRemotingUnitTest
 			_messageHandler.TryUseFastSerialization(w, typeof(Int32), 10);
 			ms.Position = 0;
 			var r = new BinaryReader(ms, MessageHandler.DefaultStringEncoding);
-			object result =
+			object? result =
 				_messageHandler.ReadArgumentFromStream(r, MethodBase.GetCurrentMethod(), null, true, null, "Blah", new ConnectionSettings());
 
 			Assert.That(result, Is.Not.Null);
@@ -56,7 +56,7 @@ namespace NewRemotingUnitTest
 			_messageHandler.TryUseFastSerialization(w, typeof(string), test);
 			ms.Position = 0;
 			var r = new BinaryReader(ms, MessageHandler.DefaultStringEncoding);
-			object result =
+			object? result =
 				_messageHandler.ReadArgumentFromStream(r, MethodBase.GetCurrentMethod(), null, true, null, "Blah", new ConnectionSettings());
 
 			Assert.That(result, Is.Not.Null);
@@ -66,7 +66,7 @@ namespace NewRemotingUnitTest
 		[Test]
 		public void SerializeClass()
 		{
-			var test = new SerializableClassWithMarshallableMembers(2, null);
+			var test = new SerializableClassWithMarshallableMembers(2, null!);
 			MemoryStream ms = new MemoryStream();
 			var w = new BinaryWriter(ms, MessageHandler.DefaultStringEncoding);
 			_messageHandler.WriteArgumentToStream(w, test, "Blah", new ConnectionSettings());
@@ -75,10 +75,11 @@ namespace NewRemotingUnitTest
 			string text = Encoding.UTF8.GetString(data.AsSpan(4));
 			ms.Position = 0;
 			var r = new BinaryReader(ms, MessageHandler.DefaultStringEncoding);
-			SerializableClassWithMarshallableMembers result = (SerializableClassWithMarshallableMembers)_messageHandler.ReadArgumentFromStream(r, MethodBase.GetCurrentMethod(), null, true, null, "Blah", new ConnectionSettings());
-			int x = (int)_messageHandler.ReadArgumentFromStream(r, MethodBase.GetCurrentMethod(), null, true, null, "Blah", new ConnectionSettings());
-			Assert.That(result, Is.Not.Null);
-			Assert.That(result.Idx, Is.EqualTo(test.Idx));
+			var result = _messageHandler.ReadArgumentFromStream(r, MethodBase.GetCurrentMethod(), null, true, null, "Blah", new ConnectionSettings());
+			var x = _messageHandler.ReadArgumentFromStream(r, MethodBase.GetCurrentMethod(), null, true, null, "Blah", new ConnectionSettings());
+			Assert.That(result, Is.InstanceOf<SerializableClassWithMarshallableMembers>());
+			Assert.That(((SerializableClassWithMarshallableMembers)result!).Idx, Is.EqualTo(test.Idx));
+			Assert.That(x, Is.TypeOf<int>());
 			Assert.That(x, Is.EqualTo(99)); // to verify the stream is still in sync
 		}
 	}

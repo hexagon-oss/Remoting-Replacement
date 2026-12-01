@@ -20,7 +20,7 @@ namespace NewRemotingUnitTest
 				"runtimes\\win\\lib\\netcoreapp3.1\\System.Management.dll"
 			};
 
-			string path = null;
+			string path = string.Empty;
 			Server.GetBestRuntimeDll(input, ref path);
 
 			Assert.That(path, Is.EqualTo(input[1]));
@@ -35,7 +35,7 @@ namespace NewRemotingUnitTest
 				"runtimes\\win\\lib\\net5.0\\System.Management.dll"
 			};
 
-			string path = null;
+			string path = string.Empty;
 			Server.GetBestRuntimeDll(input, ref path);
 
 			Assert.That(path, Is.EqualTo(input[1]));
@@ -50,7 +50,7 @@ namespace NewRemotingUnitTest
 				"runtimes\\win\\lib\\netstandard2.0\\System.Management.dll"
 			};
 
-			string path = null;
+			string path = string.Empty;
 			Server.GetBestRuntimeDll(input, ref path);
 
 			Assert.That(path, Is.EqualTo(input[0]));

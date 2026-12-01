@@ -29,7 +29,7 @@ namespace NewRemotingUnitTest
 			Assert.That(_serverProcess, Is.Not.Null);
 
 			// Port is currently hardcoded
-			_client = new Client("localhost", Client.DefaultNetworkPort, null, new ConnectionSettings());
+			_client = new Client("localhost", Client.DefaultNetworkPort, null, new ConnectionSettings(), new List<JsonConverter>());
 			_client.Start();
 		}
 
@@ -40,7 +40,7 @@ namespace NewRemotingUnitTest
 			{
 				_client.ShutdownServer();
 				_client.Dispose();
-				_client = null;
+				_client = null!;
 			}
 
 			if (_serverProcess != null)
@@ -49,7 +49,7 @@ namespace NewRemotingUnitTest
 				_serverProcess.Kill(); // May be necessary here
 				_serverProcess.WaitForExit();
 				_serverProcess.Dispose();
-				_serverProcess = null;
+				_serverProcess = null!;
 			}
 		}
 
@@ -57,6 +57,7 @@ namespace NewRemotingUnitTest
 		public void TestShuttingDownServer()
 		{
 			var server = _client.RequestRemoteInstance<IRemoteServerService>();
+			Assert.That(server, Is.Not.Null);
 			Assert.That(server.Ping());
 			server.TerminateRemoteServerService();
 			bool didThrow = false;
