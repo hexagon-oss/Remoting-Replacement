@@ -11,6 +11,6 @@ namespace SampleServerClasses
 		string Name { get; }
 		int Id { get; }
 
-		IMyDto Next { get; set; }
+		IMyDto? Next { get; set; }
 	}
 }

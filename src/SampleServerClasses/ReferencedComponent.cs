@@ -12,11 +12,11 @@ namespace SampleServerClasses
 	public class ReferencedComponent : MarshalByRefObject, IMyComponentInterface, IDisposable
 	{
 		private int _data;
-		private Thread _timingThread;
+		private Thread? _timingThread;
 		private bool _isThreadRunning;
 		private TimeSpan _interval;
 
-		public event Action<DateTime, string> TimeChanged;
+		public event Action<DateTime, string>? TimeChanged;
 
 		public ReferencedComponent()
 		{
@@ -24,6 +24,7 @@ namespace SampleServerClasses
 			_timingThread = null;
 			_isThreadRunning = false;
 			_interval = TimeSpan.FromSeconds(1);
+			ComponentName = "Not set";
 		}
 
 		public string ComponentName

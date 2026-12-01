@@ -9,13 +9,13 @@ namespace SampleServerClasses
 {
 	public sealed class SealedClass : MarshalByRefObject, IDisposable, IMyComponentInterface
 	{
-		public event Action<DateTime, string> TimeChanged;
+		public event Action<DateTime, string>? TimeChanged;
 		public DateTime QueryTime()
 		{
 			return DateTime.Now;
 		}
 
-		public Stream GetRemoteStream(string fileName)
+		public Stream? GetRemoteStream(string fileName)
 		{
 			return null;
 		}
@@ -32,7 +32,7 @@ namespace SampleServerClasses
 
 		public string ProcessName()
 		{
-			return Environment.ProcessPath;
+			return Environment.ProcessPath ?? "Unknown process";
 		}
 
 		public string ConfiguredName()

@@ -11,9 +11,9 @@ namespace SampleServerClasses
 {
 	public class TransientServer : MarshalByRefObject, ITransientServer
 	{
-		private Client _client;
-		private Process _serverProcess;
-		private IRemoteServerService _remoteOperationsServer;
+		private Client? _client;
+		private Process? _serverProcess;
+		private IRemoteServerService? _remoteOperationsServer;
 
 		public TransientServer()
 		{
@@ -59,13 +59,24 @@ namespace SampleServerClasses
 			GC.SuppressFinalize(this);
 		}
 
-		T ITransientServer.GetTransientInterface<T>()
+		public T? GetTransientInterface<T>()
+			where T : class
 		{
+			if (_client == null)
+			{
+				throw new InvalidOperationException("TransientServer is not initialized. Call Init() first.");
+			}
+
 			return _client.RequestRemoteInstance<T>();
 		}
 
-		T ITransientServer.CreateTransientClass<T>()
+		public T? CreateTransientClass<T>()
+			where T : MarshalByRefObject
 		{
+			if (_client == null)
+			{
+				throw new InvalidOperationException("TransientServer is not initialized. Call Init() first.");
+			}
 			return _client.CreateRemoteInstance<T>();
 		}
 	}

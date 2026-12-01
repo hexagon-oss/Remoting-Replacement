@@ -13,7 +13,7 @@ namespace SampleServerClasses
 	public class ManualSerializableLargeObject : IManualSerialization
 	{
 		[JsonIgnore]
-		private byte[] _data;
+		private byte[]? _data;
 		[JsonIgnore]
 		private Memory<byte> _memory;
 
@@ -34,7 +34,7 @@ namespace SampleServerClasses
 		{
 			get
 			{
-				return _data.Length;
+				return _data?.Length ?? 0;
 			}
 		}
 
@@ -43,10 +43,18 @@ namespace SampleServerClasses
 		{
 			get
 			{
+				if (_data == null)
+				{
+					throw new InvalidOperationException("Data is not initialized.");
+				}
 				return _data[index];
 			}
 			set
 			{
+				if (_data == null)
+				{
+					throw new InvalidOperationException("Data is not initialized.");
+				}
 				_data[index] = value;
 			}
 		}

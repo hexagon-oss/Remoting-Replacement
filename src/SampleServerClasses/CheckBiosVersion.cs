@@ -49,7 +49,7 @@ namespace SampleServerClasses
 				}
 			}
 
-			return null;
+			return Array.Empty<string>();
 		}
 
 		protected virtual void Dispose(bool disposing)

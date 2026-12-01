@@ -9,11 +9,11 @@ namespace SampleServerClasses
 {
 	public interface IMyComponentInterface
 	{
-		event Action<DateTime, string> TimeChanged;
+		event Action<DateTime, string>? TimeChanged;
 
 		DateTime QueryTime();
 
-		Stream GetRemoteStream(string fileName);
+		Stream? GetRemoteStream(string fileName);
 
 		void StartTiming(TimeSpan interval);
 

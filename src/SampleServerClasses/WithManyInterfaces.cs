@@ -10,12 +10,12 @@ namespace SampleServerClasses
 {
 	public class WithManyInterfaces : MarshalByRefObject, IMarshallInterface, IDisposable, IEnumerable<int>
 	{
-		public event Action AnEvent0;
-		public event Action<string> AnEvent1;
-		public event Action<string, string> AnEvent2;
-		public event Action<string, string, string> AnEvent3;
-		public event Action<string, string, string, string> AnEvent4;
-		public event Action<string, string, string, string, string> AnEvent5;
+		public event Action? AnEvent0;
+		public event Action<string>? AnEvent1;
+		public event Action<string, string>? AnEvent2;
+		public event Action<string, string, string>? AnEvent3;
+		public event Action<string, string, string, string>? AnEvent4;
+		public event Action<string, string, string, string, string>? AnEvent5;
 
 		public string StringProcessId()
 		{

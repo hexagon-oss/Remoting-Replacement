@@ -334,7 +334,7 @@ namespace SampleServerClasses
 			_calculator = new SimpleCalc();
 		}
 
-		public virtual SimpleCalc DetermineCalc()
+		public virtual SimpleCalc? DetermineCalc()
 		{
 			return _calculator;
 		}

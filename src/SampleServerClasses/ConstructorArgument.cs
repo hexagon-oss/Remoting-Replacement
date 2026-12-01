@@ -18,6 +18,6 @@ namespace SampleServerClasses
 			ReverseInterface = reverseInterface;
 		}
 
-		public virtual IMyComponentInterface ReverseInterface { get; }
+		public virtual IMyComponentInterface? ReverseInterface { get; }
 	}
 }

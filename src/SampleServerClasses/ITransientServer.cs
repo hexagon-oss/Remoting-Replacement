@@ -9,9 +9,10 @@ namespace SampleServerClasses
 	public interface ITransientServer : IDisposable
 	{
 		void Init(int port);
-		T GetTransientInterface<T>();
+		T? GetTransientInterface<T>()
+			where T : class;
 
-		T CreateTransientClass<T>()
+		T? CreateTransientClass<T>()
 			where T : MarshalByRefObject;
 	}
 }
