@@ -11,15 +11,15 @@ namespace NewRemoting.Toolkit
 	/// </summary>
 	public abstract class WeakEventBase
 	{
-		private static readonly ConcurrentDictionary<MethodInfo, Action<object, object[]>> InvokerCache = new ConcurrentDictionary<MethodInfo, Action<object, object[]>>();
+		private static readonly ConcurrentDictionary<MethodInfo, Action<object, object?[]>> InvokerCache = new ConcurrentDictionary<MethodInfo, Action<object, object?[]>>();
 
 		/// <summary>
 		/// Creates a method which takes the event target as first argument and a object array with the parameter as second arguments
 		/// CreatedMethod: Foo(targetObject, arguments). This method calls the method passed with "method" argument on the "targetObject" with the passed arguments
 		/// </summary>
-		internal Action<object, object[]> CreateInvoker(MethodInfo method)
+		internal Action<object, object?[]> CreateInvoker(MethodInfo method)
 		{
-			Action<object, object[]> invoker;
+			Action<object, object?[]>? invoker;
 			if (InvokerCache.TryGetValue(method, out invoker))
 			{
 				return invoker;
@@ -28,7 +28,8 @@ namespace NewRemoting.Toolkit
 			ParameterInfo[] invokedMethodParameters = method.GetParameters();
 			Type[] invokerParameterTypes = new[] { typeof(object), typeof(object[]) };
 
-			DynamicMethod dm = new DynamicMethod("Invoker", null, invokerParameterTypes, method.DeclaringType);
+			DynamicMethod dm = new DynamicMethod("Invoker", null, invokerParameterTypes,
+				method.DeclaringType ?? throw new InvalidOperationException("Can only create an invoker for a method with a declaring type"));
 			ILGenerator il = dm.GetILGenerator();
 
 			if (!method.IsStatic)
@@ -47,33 +48,44 @@ namespace NewRemoting.Toolkit
 			il.EmitCall(OpCodes.Call, method, null);
 			il.Emit(OpCodes.Ret);
 
-			invoker = (Action<object, object[]>)dm.CreateDelegate(typeof(Action<object, object[]>));
+			invoker = (Action<object, object?[]>)dm.CreateDelegate(typeof(Action<object, object[]>));
 			InvokerCache.TryAdd(method, invoker);
 			return invoker;
 		}
 
-		public static IWeakEvent<T> CreateRemoteAwareAsync<T>(Action<AggregateException> onException = null)
+		public static IWeakEvent<T> CreateRemoteAwareAsync<T>(Action<AggregateException>? onException = null)
 			where T : class
 		{
 			return Create<T>(onException, true, true);
 		}
 
-		public static IWeakEvent<T> CreateRemoteAware<T>(Action<AggregateException> onException = null,  bool async = false)
+		public static IWeakEvent<T> CreateRemoteAware<T>(Action<AggregateException>? onException = null,  bool async = false)
 			where T : class
 		{
 			return Create<T>(onException, async, true);
 		}
 
-		public static IWeakEvent<T> Create<T>(Action<AggregateException> onException = null, bool async = false, bool remoteAware = false)
+		public static IWeakEvent<T> Create<T>(Action<AggregateException>? onException = null, bool async = false, bool remoteAware = false)
 			where T : class
 		{
-			IWeakEventInvoker invoker = null;
+			IWeakEventInvoker? invoker = null;
 			if (remoteAware)
 			{
 				invoker = new InvokerRemoteAware();
 			}
 
-			return async ? new WeakEventAsync<T>(onException, invoker) : new WeakEvent<T>(onException, invoker);
+			if (async)
+			{
+				if (onException == null)
+				{
+					throw new ArgumentNullException(nameof(onException),
+						"onException must be provided if async is true");
+				}
+
+				return new WeakEventAsync<T>(onException, invoker);
+			}
+
+			return new WeakEvent<T>(onException, invoker);
 		}
 	}
 }

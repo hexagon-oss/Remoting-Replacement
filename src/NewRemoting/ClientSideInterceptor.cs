@@ -104,13 +104,18 @@ namespace NewRemoting
 
 		internal void Start()
 		{
+			if (_receiverThread == null)
+			{
+				throw new InvalidOperationException("Cannot start the interceptor thread because it has not been initialized.");
+			}
+
 			_receiverThread.Start();
 			_memoryCollectingThread.Start();
 		}
 
 		public void Intercept(IInvocation invocation)
 		{
-			string methodName = invocation.Method.ToString();
+			string methodName = invocation.Method.ToString() ?? string.Empty;
 
 			if (_receiverThread == null)
 			{
@@ -270,7 +275,7 @@ namespace NewRemoting
 			writer.Write(genericArgs.Length);
 			foreach (var genericType in genericArgs)
 			{
-				string arg = genericType.AssemblyQualifiedName;
+				string? arg = genericType.AssemblyQualifiedName;
 				if (arg == null)
 				{
 					throw new RemotingException("Unresolved generic type or some other undefined case");
@@ -385,7 +390,7 @@ namespace NewRemoting
 		internal void WaitForReply(IInvocation invocation, CallContext ctx)
 		{
 			// The event is signaled by the receiver thread when the message was processed
-			string methodName = invocation.Method != null ? invocation.Method.ToString() : invocation.ToString();
+			string? methodName = invocation.Method != null ? invocation.Method.ToString() : invocation.ToString();
 			ctx.Wait();
 			if (ctx.Exception != null)
 			{
@@ -485,16 +490,14 @@ namespace NewRemoting
 			_terminator.Cancel();
 			_receiving = false;
 			_reader.Dispose();
-			_receiverThread?.Join();
-			_receiverThread = null;
-			_memoryCollectingThread?.Join();
-			_memoryCollectingThread = null;
+			_receiverThread.Join();
+			_memoryCollectingThread.Join();
 		}
 
 		internal sealed class CallContext : IDisposable
 		{
 			private static readonly MethodInfo TerminationMethod =
-				typeof(RemoteServerService).GetMethod(nameof(RemoteServerService.TerminateRemoteServerService));
+				typeof(RemoteServerService).GetMethod(nameof(RemoteServerService.TerminateRemoteServerService))!;
 
 			private readonly CancellationToken _externalTerminator;
 
@@ -520,7 +523,7 @@ namespace NewRemoting
 				set;
 			}
 
-			public Exception Exception
+			public Exception? Exception
 			{
 				get;
 				set;
@@ -560,16 +563,12 @@ namespace NewRemoting
 
 			public void Set()
 			{
-				EventToTrigger?.Set();
+				EventToTrigger.Set();
 			}
 
 			public void Dispose()
 			{
-				if (EventToTrigger != null)
-				{
-					EventToTrigger.Dispose();
-					EventToTrigger = null;
-				}
+				EventToTrigger.Dispose();
 			}
 		}
 	}

@@ -21,7 +21,7 @@ namespace NewRemoting
 			_loggerName = loggerName;
 			_minLogLevel = minLogLevel;
 			FileInfo fileInfo = new FileInfo(file);
-			if (!IsDirectoryWritable(fileInfo.DirectoryName))
+			if (!IsDirectoryWritable(fileInfo.DirectoryName ?? throw new ArgumentException("Log file must have a parent directory", nameof(file))))
 			{
 				file = Path.Combine(Path.GetTempPath(), fileInfo.Name);
 				Console.WriteLine($"Unable to write to file {fileInfo.FullName}, using logfile {file} instead");
@@ -52,7 +52,7 @@ namespace NewRemoting
 			}
 		}
 
-		public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception exception, Func<TState, Exception, string> formatter)
+		public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
 		{
 			if (formatter != null && IsEnabled(logLevel))
 			{
@@ -82,6 +82,7 @@ namespace NewRemoting
 		}
 
 		public IDisposable BeginScope<TState>(TState state)
+			where TState : notnull
 		{
 			return _emptyDisposable;
 		}

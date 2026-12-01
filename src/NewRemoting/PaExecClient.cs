@@ -442,6 +442,11 @@ namespace NewRemoting
 
 		public virtual bool WaitForRemoteProcessTermination(TimeSpan timeout, bool killAfterTimeout)
 		{
+			if (_process == null)
+			{
+				return true;
+			}
+
 			if (_process.HasExited)
 			{
 				return true;

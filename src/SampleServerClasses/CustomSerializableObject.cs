@@ -33,7 +33,7 @@ namespace SampleServerClasses
 			return Value == other.Value && Time.Equals(other.Time) && AnotherValue.Equals(other.AnotherValue) && Equals(MyDto, other.MyDto);
 		}
 
-		public override bool Equals(object obj)
+		public override bool Equals(object? obj)
 		{
 			return obj is CustomSerializableObject other && Equals(other);
 		}

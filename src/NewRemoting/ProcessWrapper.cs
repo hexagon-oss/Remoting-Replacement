@@ -17,19 +17,19 @@ namespace NewRemoting
 			_processImplementation = wrappedInstance ?? throw new ArgumentNullException(nameof(wrappedInstance));
 		}
 
-		public event DataReceivedEventHandler ErrorDataReceived
+		public event DataReceivedEventHandler? ErrorDataReceived
 		{
 			add => _processImplementation.ErrorDataReceived += value;
 			remove => _processImplementation.ErrorDataReceived -= value;
 		}
 
-		public event DataReceivedEventHandler OutputDataReceived
+		public event DataReceivedEventHandler? OutputDataReceived
 		{
 			add => _processImplementation.OutputDataReceived += value;
 			remove => _processImplementation.OutputDataReceived -= value;
 		}
 
-		public event EventHandler Exited
+		public event EventHandler? Exited
 		{
 			add => _processImplementation.Exited += value;
 			remove => _processImplementation.Exited -= value;
@@ -47,7 +47,7 @@ namespace NewRemoting
 
 		public bool HasExited => _processImplementation.HasExited;
 
-		public ProcessModule MainModule => _processImplementation.MainModule;
+		public ProcessModule? MainModule => _processImplementation.MainModule;
 
 		public IntPtr MainWindowHandle => _processImplementation.MainWindowHandle;
 

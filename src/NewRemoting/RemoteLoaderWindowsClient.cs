@@ -85,6 +85,11 @@ namespace NewRemoting
 
 		private void UploadFile(string folder, FileInfo file)
 		{
+			if (_remoteServer == null)
+			{
+				throw new InvalidOperationException("Connection not properly established.");
+			}
+
 			byte[] hashCode = _fileHashCalculator.CalculateFastHashFromFile(file.FullName);
 			bool uploadFile = _remoteServer.PrepareFileUpload(Path.Combine(folder, file.Name), hashCode);
 
@@ -112,12 +117,20 @@ namespace NewRemoting
 		public T CreateObject<T>(object[] parameters)
 			where T : MarshalByRefObject
 		{
+			if (_remotingClient == null)
+			{
+				throw new InvalidOperationException("Remoting client is not connected.");
+			}
 			return _remotingClient.CreateRemoteInstance<T>(parameters);
 		}
 
 		public T CreateObject<T>()
 			where T : MarshalByRefObject
 		{
+			if (_remotingClient == null)
+			{
+				throw new InvalidOperationException("Remoting client is not connected.");
+			}
 			return _remotingClient.CreateRemoteInstance<T>();
 		}
 
@@ -125,6 +138,10 @@ namespace NewRemoting
 			where TCreate : MarshalByRefObject, TReturn
 			where TReturn : class
 		{
+			if (_remotingClient == null)
+			{
+				throw new InvalidOperationException("Remoting client is not connected.");
+			}
 			return (TReturn)_remotingClient.CreateRemoteInstance(typeof(TCreate), parameters);
 		}
 
@@ -132,16 +149,24 @@ namespace NewRemoting
 			where TCreate : MarshalByRefObject, TReturn
 			where TReturn : class
 		{
+			if (_remotingClient == null)
+			{
+				throw new InvalidOperationException("Remoting client is not connected.");
+			}
 			return _remotingClient.CreateRemoteInstance<TCreate>();
 		}
 
-		public T RequestRemoteInstance<T>()
+		public T? RequestRemoteInstance<T>()
 			where T : class
 		{
+			if (_remotingClient == null)
+			{
+				throw new InvalidOperationException("Remoting client is not connected.");
+			}
 			return _remotingClient.RequestRemoteInstance<T>();
 		}
 
-		public IProcess LaunchProcess(CancellationToken externalCancellation, bool isRemoteHostOnLocalMachine, ILogger clientConnectionLogger)
+		public IProcess? LaunchProcess(CancellationToken externalCancellation, bool isRemoteHostOnLocalMachine, ILogger clientConnectionLogger)
 		{
 			var workingDir = isRemoteHostOnLocalMachine ? AppDomain.CurrentDomain.BaseDirectory : REMOTELOADER_DIRECTORY;
 			return LaunchProcess(externalCancellation, isRemoteHostOnLocalMachine, REMOTELOADER_EXECUTABLE, _extraArguments, REMOTELOADER_DEPENDENCIES_FILENAME, workingDir, clientConnectionLogger: clientConnectionLogger);
@@ -161,13 +186,13 @@ namespace NewRemoting
 		}
 
 		/// <inheritdoc/>
-		public void Connect(CancellationToken externalToken, ILogger clientConnectionLogger)
+		public void Connect(CancellationToken externalToken, ILogger? clientConnectionLogger)
 		{
 			Connect(externalToken, new List<JsonConverter>(), clientConnectionLogger);
 		}
 
 		/// <inheritdoc />
-		public void Connect(CancellationToken externalToken, IList<JsonConverter> extraSurrogates, ILogger clientConnectionLogger)
+		public void Connect(CancellationToken externalToken, IList<JsonConverter> extraSurrogates, ILogger? clientConnectionLogger)
 		{
 			Logger.LogInformation("Connecting to RemotingServer");
 
@@ -177,7 +202,7 @@ namespace NewRemoting
 
 			_remotingClient = null;
 
-			Exception lastError = null;
+			Exception? lastError = null;
 
 			for (int retries = 0; retries < 5; retries++)
 			{
@@ -234,7 +259,12 @@ namespace NewRemoting
 
 			_remoteServer = _remotingClient.RequestRemoteInstance<IRemoteServerService>();
 
-			string verifyResult = _remotingClient.VerifyMatchingServer();
+			if (_remoteServer == null)
+			{
+				throw new RemotingException("Unable to get remote server service.");
+			}
+
+			string? verifyResult = _remotingClient.VerifyMatchingServer();
 			if (!string.IsNullOrWhiteSpace(verifyResult))
 			{
 				throw new RemotingException(verifyResult);

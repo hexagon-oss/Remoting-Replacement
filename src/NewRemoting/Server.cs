@@ -2,6 +2,7 @@
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -37,12 +38,12 @@ namespace NewRemoting
 		/// <summary>
 		/// the certificate
 		/// </summary>
-		private static X509Certificate _serverCertificate;
+		private static X509Certificate? _serverCertificate;
 
 		/// <summary>
 		/// This list contains types we know we won't be able to resolve so we don't want to try again.
 		/// </summary>
-		private static ConcurrentDictionary<string, Type> _knownUnknownTypes = new();
+		private static ConcurrentDictionary<string, Type?> _knownUnknownTypes = new();
 
 		public const string ServerExecutableName = "RemotingServer.exe";
 		private const string RuntimeVersionRegex = "(\\d+\\.\\d)";
@@ -52,12 +53,12 @@ namespace NewRemoting
 		private readonly ProxyGenerator _proxyGenerator;
 		private readonly CancellationTokenSource _terminatingSource = new CancellationTokenSource();
 		private readonly object _channelWriterLock = new object();
-		private readonly ConcurrentDictionary<string, Assembly> _knownAssemblies = new();
+		private readonly ConcurrentDictionary<string, Assembly?> _knownAssemblies = new();
 		private readonly InstanceManager _instanceManager;
 		private readonly MessageHandler _messageHandler;
 		private readonly FormatterFactory _formatterFactory;
-		private readonly AuthenticationInformation _authenticationInformation;
-		private readonly Func<Type, bool> _clientInterfaceFilter;
+		private readonly AuthenticationInformation? _authenticationInformation;
+		private readonly Func<Type, bool>? _clientInterfaceFilter;
 
 		/// <summary>
 		/// This is the interceptor list for calls from the server to the client using a server-side proxy (i.e. an interface registered for a callback)
@@ -73,16 +74,16 @@ namespace NewRemoting
 		/// </summary>
 		private readonly ConcurrentDictionary<int, Stream> _clientStreamsExpectingUse;
 
-		private Thread _mainThread;
+		private Thread? _mainThread;
 		private int _networkPort;
-		private TcpListener _listener;
+		private TcpListener? _listener;
 		private bool _threadRunning;
 
 		/// <summary>
 		/// This contains the stream that the client class has already opened for its own server.
 		/// If this is non-null, this server instance lives within the client.
 		/// </summary>
-		private Stream _preopenedStream;
+		private Stream? _preopenedStream;
 
 		/// <summary>
 		/// Create a remoting server instance. Other processes (local or remote) will be able to perform remote calls to this process.
@@ -93,7 +94,7 @@ namespace NewRemoting
 		/// <param name="clientInterfaceFilter">This filter method is called for each type that is sent to the client if the client registers
 		/// as InterfaceOnlyClient. Otherwise, the callback is ignored. The default is to include all public interfaces.</param>
 		/// <param name="logger">Optional logger instance, for debugging purposes</param>
-		public Server(int networkPort, AuthenticationInformation authenticationInformation, Func<Type, bool> clientInterfaceFilter = null, ILogger logger = null)
+		public Server(int networkPort, AuthenticationInformation authenticationInformation, Func<Type, bool>? clientInterfaceFilter = null, ILogger? logger = null)
 		{
 			_authenticationInformation = authenticationInformation;
 			_clientInterfaceFilter = clientInterfaceFilter;
@@ -120,13 +121,14 @@ namespace NewRemoting
 		/// <summary>
 		/// This ctor is used if this server runs on the client side (for the return channel). The actual data store is the local client instance.
 		/// </summary>
-		internal Server(Stream preopenedStream, MessageHandler messageHandler, ClientSideInterceptor localInterceptor, string certificateFilename = null, string certificatePassword = null, ILogger logger = null)
+		internal Server(Stream preopenedStream, MessageHandler messageHandler, ClientSideInterceptor localInterceptor, string? certificateFilename = null, string? certificatePassword = null, ILogger? logger = null)
 		{
 			_networkPort = 0;
 			_interceptorLock = new object();
 			Logger = logger ?? NullLogger.Instance;
 			_preopenedStream = preopenedStream;
-			_clientStreamsExpectingUse = null; // Shall not be used in this case
+			// Shall not be used in this case, but set it valid to avoid null warnings
+			_clientStreamsExpectingUse = new(); 
 			_messageHandler = messageHandler;
 			_instanceManager = messageHandler.InstanceManager;
 
@@ -177,7 +179,11 @@ namespace NewRemoting
 					throw new InvalidOperationException("Type converters must be a subtype of JsonConverter");
 				}
 
-				var obj = (JsonConverter)Activator.CreateInstance(c, BindingFlags.CreateInstance, null, null, null);
+				var obj = (JsonConverter?)Activator.CreateInstance(c, BindingFlags.CreateInstance, null, null, null);
+				if (obj == null)
+				{
+					throw new InvalidOperationException($"Can't create an instance of {c.Name}");
+				}
 				_formatterFactory.AddExternalSurrogate(obj);
 			}
 		}
@@ -187,7 +193,7 @@ namespace NewRemoting
 			_formatterFactory.AddExternalSurrogates(extraConverters);
 		}
 
-		private Assembly AssemblyResolver(object sender, ResolveEventArgs args)
+		private Assembly? AssemblyResolver(object? sender, ResolveEventArgs args)
 		{
 			Logger.Log(LogLevel.Debug, $"Attempting to resolve {args.Name} from {args.RequestingAssembly}");
 			if (args.RequestingAssembly == null)
@@ -243,7 +249,11 @@ namespace NewRemoting
 				dllOnly += ".dll";
 			}
 
-			string currentDirectory = Path.GetDirectoryName(args.RequestingAssembly.Location);
+			string? currentDirectory = Path.GetDirectoryName(args.RequestingAssembly.Location);
+			if (currentDirectory == null)
+			{
+				return null;
+			}
 			string path = Path.Combine(currentDirectory, dllOnly);
 
 			if (!File.Exists(path))
@@ -344,10 +354,10 @@ namespace NewRemoting
 			}
 		}
 
-		private static bool ValidateClientCertificate(object sender, X509Certificate remoteCertificate, X509Chain chain, SslPolicyErrors sslPolicyErrors)
+		private static bool ValidateClientCertificate(object sender, X509Certificate? remoteCertificate, X509Chain? chain, SslPolicyErrors sslPolicyErrors)
 		{
 			// we do not check the sslPolicyErrors because we do not require the client to install the certificate
-			if (remoteCertificate != null && remoteCertificate.ToString() == _serverCertificate.ToString())
+			if (remoteCertificate != null && _serverCertificate != null && remoteCertificate.ToString() == _serverCertificate.ToString())
 			{
 				return true;
 			}
@@ -387,9 +397,9 @@ namespace NewRemoting
 			ts.Start(td);
 		}
 
-		private void ServerStreamHandler(object obj)
+		private void ServerStreamHandler(object? obj)
 		{
-			ThreadData td = (ThreadData)obj;
+			ThreadData td = (ThreadData)obj!;
 			var stream = td.Stream;
 			var r = td.BinaryReader;
 
@@ -436,7 +446,7 @@ namespace NewRemoting
 
 					string instance = r.ReadString();
 					string typeOfCallerName = r.ReadString();
-					Type typeOfCaller = null;
+					Type? typeOfCaller = null;
 					if (!string.IsNullOrEmpty(typeOfCallerName))
 					{
 						typeOfCaller = GetTypeFromAnyAssembly(typeOfCallerName);
@@ -456,14 +466,14 @@ namespace NewRemoting
 							throw new RemotingException("Constructors cannot have generic arguments");
 						}
 
-						Type t = null;
-						if (!TryReflectionMethod(() => GetTypeFromAnyAssembly(instance), answerWriter, hd.Sequence, td.OtherSideProcessId, out t))
+						Type? t;
+						if (!TryReflectionMethod<Type>(() => GetTypeFromAnyAssembly(instance), answerWriter, hd.Sequence, td.OtherSideProcessId, out t))
 						{
 							SendAnswer(td, ms);
 							continue;
 						}
 
-						if (!TryReflectionMethod(() => Activator.CreateInstance(t, false), answerWriter, hd.Sequence, td.OtherSideProcessId, out var newInstance))
+						if (!TryReflectionMethod<object>(() => Activator.CreateInstance(t, false) ?? throw new InvalidOperationException("Instances of " + t.FullName + " cannot be created."), answerWriter, hd.Sequence, td.OtherSideProcessId, out var newInstance))
 						{
 							continue;
 						}
@@ -487,7 +497,7 @@ namespace NewRemoting
 						}
 
 						int numArguments = r.ReadInt32();
-						object[] ctorArgs = new object[numArguments];
+						object?[] ctorArgs = new object?[numArguments];
 						for (int i = 0; i < ctorArgs.Length; i++)
 						{
 							// Constructors are selected dynamically on the server side (below), therefore we can't pass the argument type here.
@@ -495,14 +505,14 @@ namespace NewRemoting
 							ctorArgs[i] = _messageHandler.ReadArgumentFromStream(r, null, null, false, null, td.OtherSideProcessId, td.Settings);
 						}
 
-						Type t = null;
-						if (!TryReflectionMethod(() => GetTypeFromAnyAssembly(instance), answerWriter, hd.Sequence, td.OtherSideProcessId, out t))
+						Type? t = null;
+						if (!TryReflectionMethod<Type>(() => GetTypeFromAnyAssembly(instance), answerWriter, hd.Sequence, td.OtherSideProcessId, out t))
 						{
 							SendAnswer(td, ms);
 							continue;
 						}
 
-						if (!TryReflectionMethod(() => Activator.CreateInstance(t, ctorArgs), answerWriter, hd.Sequence, td.OtherSideProcessId, out var newInstance))
+						if (!TryReflectionMethod<object>(() => Activator.CreateInstance(t, ctorArgs) ?? throw new InvalidOperationException($"Cannot create an instance of {t}"), answerWriter, hd.Sequence, td.OtherSideProcessId, out var newInstance))
 						{
 							SendAnswer(td, ms);
 							continue;
@@ -518,14 +528,14 @@ namespace NewRemoting
 
 					if (hd.Function == RemotingFunctionType.RequestServiceReference)
 					{
-						Type t = null;
-						if (!TryReflectionMethod(() => GetTypeFromAnyAssembly(instance), answerWriter, hd.Sequence, td.OtherSideProcessId, out t))
+						Type? t = null;
+						if (!TryReflectionMethod<Type>(() => GetTypeFromAnyAssembly(instance), answerWriter, hd.Sequence, td.OtherSideProcessId, out t))
 						{
 							SendAnswer(td, ms);
 							continue;
 						}
 
-						object newInstance = ServiceContainer.GetService(t);
+						object? newInstance = ServiceContainer.GetService(t);
 						RemotingCallHeader hdReturnValue1 = new RemotingCallHeader(RemotingFunctionType.MethodReply, hd.Sequence);
 						hdReturnValue1.WriteHeaderNoLock(answerWriter);
 						_messageHandler.WriteArgumentToStream(answerWriter, newInstance, td.OtherSideProcessId, td.Settings);
@@ -542,11 +552,18 @@ namespace NewRemoting
 						typeOfGenericArguments.Add(t);
 					}
 
-					object realInstance = _instanceManager.GetObjectFromId(instance, typeOfCallerName, methodId, out bool wasDelegateTarget);
+					bool wasDelegateTarget = _instanceManager.GetObjectFromId(instance, typeOfCallerName, methodId, out object? realInstance);
 
-					if (typeOfCaller == null && wasDelegateTarget == false)
+					if (typeOfCaller == null)
 					{
-						typeOfCaller = realInstance.GetType();
+						if (wasDelegateTarget == false)
+						{
+							typeOfCaller = realInstance!.GetType();
+						}
+						else
+						{
+							throw new InvalidOperationException("Unable to determine the type of the caller in an unexpected scenario");
+						}
 					}
 
 					var allMethods = typeOfCaller.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
@@ -561,7 +578,7 @@ namespace NewRemoting
 						methods = allMethods.Where(x => x.IsGenericMethod == false);
 					}
 
-					MethodInfo methodToCall = null;
+					MethodInfo? methodToCall = null;
 					foreach (var me in methods)
 					{
 						var me2 = me;
@@ -591,7 +608,7 @@ namespace NewRemoting
 					}
 
 					int numArgs = r.ReadInt32();
-					object[] args = new object[numArgs];
+					object?[] args = new object[numArgs];
 					for (int i = 0; i < numArgs; i++)
 					{
 						var decodedArg = _messageHandler.ReadArgumentFromStream(r, methodToCall, null, false, methodToCall.GetParameters()[i].ParameterType, td.OtherSideProcessId, td.Settings);
@@ -650,7 +667,7 @@ namespace NewRemoting
 		}
 
 		/// <summary>
-		/// Calls the given operator, returning its result.
+		/// Calls the given operation, returning its result.
 		/// If the function throws an exception related to reflection (TypeLoadException or similar), the exception is sent back over the stream
 		/// </summary>
 		/// <typeparam name="T">The return type of the operation</typeparam>
@@ -660,9 +677,10 @@ namespace NewRemoting
 		/// <param name="otherSideProcessId">The process that instantiated the call</param>
 		/// <param name="result">[Out] Result of the operation</param>
 		/// <returns>True on success, false if an exception occurred</returns>
-		private bool TryReflectionMethod<T>(Func<T> operation, BinaryWriter writer, int sequenceId, string otherSideProcessId, out T result)
+		private bool TryReflectionMethod<T>(Func<T> operation, BinaryWriter writer, int sequenceId, string otherSideProcessId, [NotNullWhen(true)] out T? result)
+			where T : class
 		{
-			T ret = default;
+			T ret;
 			try
 			{
 				ret = operation();
@@ -670,7 +688,7 @@ namespace NewRemoting
 			catch (Exception x) when (x is TypeLoadException || x is FileNotFoundException || x is TargetInvocationException)
 			{
 				_messageHandler.SendExceptionReply(x, writer, sequenceId, otherSideProcessId);
-				result = default;
+				result = null;
 				return false;
 			}
 
@@ -678,11 +696,11 @@ namespace NewRemoting
 			return true;
 		}
 
-		private void InvokeRealInstance(MethodInfo me, object realInstance, object[] args, RemotingCallHeader hd, BinaryWriter w, ThreadData td, bool wasDelegateTarget)
+		private void InvokeRealInstance(MethodInfo me, object? realInstance, object?[] args, RemotingCallHeader hd, BinaryWriter w, ThreadData td, bool wasDelegateTarget)
 		{
 			// Here, the actual target method of the proxied call is invoked.
 			Logger.Log(LogLevel.Debug, $"MainServer: Invoking {me}, sequence {hd.Sequence}");
-			object returnValue;
+			object? returnValue;
 			try
 			{
 				if (wasDelegateTarget)
@@ -782,7 +800,7 @@ namespace NewRemoting
 				int clientPort = r.ReadInt32();
 				string initialOtherSideProcessId = r.ReadString();
 				int connectionIdentifier = r.ReadInt32();
-				Stream streamToUse;
+				Stream? streamToUse;
 				while (!_clientStreamsExpectingUse.TryGetValue(connectionIdentifier, out streamToUse))
 				{
 					// Wait until the matching connection is available - when several clients connect simultaneously, they may interfere here
@@ -855,9 +873,14 @@ namespace NewRemoting
 			return false;
 		}
 
-		public static Type GetTypeFromAnyAssembly(string assemblyQualifiedName, bool throwOnError = true)
+		public static Type GetTypeFromAnyAssembly(string assemblyQualifiedName)
 		{
-			Type t;
+			return GetTypeFromAnyAssembly(assemblyQualifiedName, true) ?? throw new TypeLoadException($"Type {assemblyQualifiedName} not found");
+		}
+
+		public static Type? GetTypeFromAnyAssembly(string assemblyQualifiedName, bool throwOnError)
+		{
+			Type? t;
 
 			// Normally, this list only contains null-entries, but we could also use it for a fast lookup otherwise
 			if (throwOnError == false && _knownUnknownTypes.TryGetValue(assemblyQualifiedName, out t))
@@ -950,7 +973,7 @@ namespace NewRemoting
 			{
 				try
 				{
-					var tcpClient = _listener.AcceptTcpClient();
+					var tcpClient = _listener!.AcceptTcpClient();
 					Stream stream = tcpClient.GetStream();
 					LogToBoth("Server accepted client stream", LogLevel.Information);
 

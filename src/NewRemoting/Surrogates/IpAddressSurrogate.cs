@@ -18,7 +18,7 @@ namespace NewRemoting.Surrogates
 				throw new JsonException($"Expected object, got {reader.TokenType}");
 			}
 
-			string address = null;
+			string? address = null;
 			while (reader.Read())
 			{
 				if (reader.TokenType == JsonTokenType.EndObject)

@@ -9,16 +9,16 @@ using System.Threading.Tasks;
 namespace NewRemoting.Toolkit
 {
 	/// <summary>
-	/// This class ensures, that all tasks passed to the queue are executed in sequential order.
+	/// This class ensures that all tasks passed to the queue are executed in sequential order.
 	/// Every task can have an object assigned to it that can also be queried from outside (e.g. to identify
-	/// what kind of tasks is in the queue)
+	/// what kind of tasks are in the queue)
 	/// </summary>
 	public class TaskQueue<T> : ITaskQueue<T>
 	{
-		private readonly Action<AggregateException> _exceptionHandler;
+		private readonly Action<AggregateException>? _exceptionHandler;
 		private readonly object _queueLock = new object();
 		private Queue<(Task Task, T Tag)> _taskQueue;
-		private Task _currentTask;
+		private Task? _currentTask;
 
 		/// <summary>
 		/// Constructor without custom exception handling.
@@ -74,16 +74,6 @@ namespace NewRemoting.Toolkit
 			return GetEnumerator();
 		}
 
-		public void Add(Action action)
-		{
-			AddInternal(action, true);
-		}
-
-		public bool TryAdd(Action action)
-		{
-			return AddInternal(action, false);
-		}
-
 		public void Add(Action<T> action, T tag)
 		{
 			AddInternal(action, tag, true);
@@ -92,11 +82,6 @@ namespace NewRemoting.Toolkit
 		public bool TryAdd(Action<T> action, T tag)
 		{
 			return AddInternal(action, tag, false);
-		}
-
-		private bool AddInternal(Action action, bool throwOnDisabled)
-		{
-			return AddInternal(x => action(), default, throwOnDisabled);
 		}
 
 		/// <summary>
@@ -131,11 +116,6 @@ namespace NewRemoting.Toolkit
 			stopwatch.Start();
 			lock (_queueLock)
 			{
-				if (_taskQueue == null)
-				{
-					return true;
-				}
-
 				while (stopwatch.ElapsedMilliseconds < timeout.TotalMilliseconds)
 				{
 					if (_taskQueue.Count == 0)
@@ -159,7 +139,6 @@ namespace NewRemoting.Toolkit
 			lock (_queueLock)
 			{
 				flushSuccess = Flush(timeout);
-				_taskQueue = null;
 			}
 
 			return flushSuccess;
@@ -176,7 +155,8 @@ namespace NewRemoting.Toolkit
 					var whereToContinueTask = _currentTask;
 					if (_exceptionHandler != null)
 					{
-						whereToContinueTask = _currentTask.ContinueWith(t => _exceptionHandler(t.Exception), TaskContinuationOptions.OnlyOnFaulted);
+						whereToContinueTask = _currentTask.ContinueWith(t => _exceptionHandler(t.Exception ??
+							new AggregateException("An exception was reported in a task, but the exception itself is missing")), TaskContinuationOptions.OnlyOnFaulted);
 					}
 
 					whereToContinueTask.ContinueWith(OnTaskFinished);
@@ -190,10 +170,7 @@ namespace NewRemoting.Toolkit
 			lock (_queueLock)
 			{
 				_currentTask = null;
-				if (_taskQueue != null)
-				{
-					_taskQueue.Dequeue();
-				}
+				_taskQueue.Dequeue();
 
 				Monitor.PulseAll(_queueLock);
 				RunTask();
@@ -203,6 +180,8 @@ namespace NewRemoting.Toolkit
 
 	public class TaskQueue : TaskQueue<object>
 	{
+		private static object s_dummy = new object();
+
 		public TaskQueue()
 		{
 		}
@@ -210,6 +189,16 @@ namespace NewRemoting.Toolkit
 		public TaskQueue(Action<AggregateException> exceptionHandler)
 			: base(exceptionHandler)
 		{
+		}
+
+		public void Add(Action action)
+		{
+			Add(x => action(), s_dummy);
+		}
+
+		public bool TryAdd(Action action)
+		{
+			return TryAdd(x => action(), s_dummy);
 		}
 	}
 }

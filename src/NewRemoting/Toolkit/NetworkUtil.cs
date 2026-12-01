@@ -10,7 +10,7 @@ namespace NewRemoting.Toolkit
 {
 	public static class NetworkUtil
 	{
-		public static bool TryGetIpAddressForHostName(string hostName, out IPAddress ipAddress)
+		public static bool TryGetIpAddressForHostName(string hostName, out IPAddress? ipAddress)
 		{
 			if (!IPAddress.TryParse(hostName, out ipAddress))
 			{
@@ -38,11 +38,11 @@ namespace NewRemoting.Toolkit
 			return host.AddressList;
 		}
 
-		public static IPAddress GetLocalIp()
+		public static IPAddress? GetLocalIp()
 		{
 			IPHostEntry iphostentry = Dns.GetHostEntry(Dns.GetHostName());
 			// Enumerate IP addresses
-			IPAddress localIp = null;
+			IPAddress? localIp = null;
 			foreach (IPAddress ip in iphostentry.AddressList)
 			{
 				if (ip.AddressFamily == AddressFamily.InterNetwork)

@@ -27,7 +27,7 @@ namespace NewRemoting.Surrogates
 
 		public override void Write(Utf8JsonWriter writer, object value, JsonSerializerOptions options)
 		{
-			string objectId;
+			string? objectId;
 			// Since we can't do that in CanConvert, we now need to do the test on the actual type
 			var t = value.GetType();
 			if (MessageHandler.IsMarshalByRefType(t) || ProxyUtil.IsProxyType(t))
@@ -83,11 +83,11 @@ namespace NewRemoting.Surrogates
 				throw new JsonException($"Expected object, got {reader.TokenType}");
 			}
 
-			string objectId = null;
-			string typeName = null;
-			string referenceType = null;
+			string? objectId = null;
+			string? typeName = null;
+			string? referenceType = null;
 			List<string> interfaceList = new List<string>();
-			object newInstance = null;
+			object? newInstance = null;
 			while (reader.Read())
 			{
 				if (reader.TokenType == JsonTokenType.EndObject)
@@ -113,7 +113,7 @@ namespace NewRemoting.Surrogates
 				{
 					while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
 					{
-						interfaceList.Add(reader.GetString());
+						interfaceList.Add(reader.GetString() ?? string.Empty);
 					}
 				}
 				else if (propertyName.Equals("Instance", StringComparison.Ordinal) && typeName != null)
@@ -151,7 +151,7 @@ namespace NewRemoting.Surrogates
 				}
 			}
 
-			return newInstance;
+			return newInstance!;
 		}
 	}
 }

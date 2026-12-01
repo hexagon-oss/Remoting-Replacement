@@ -94,7 +94,7 @@ namespace NewRemoting
 		/// <typeparam name="T">Type to query</typeparam>
 		/// <returns>A reference to an instance of the type from the remote service registry, or null if no
 		/// such instance exists</returns>
-		T RequestRemoteInstance<T>()
+		T? RequestRemoteInstance<T>()
 			where T : class;
 	}
 }

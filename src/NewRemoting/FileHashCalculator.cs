@@ -60,7 +60,7 @@ namespace NewRemoting
 		/// <param name="fileName">File to check</param>
 		/// <returns>The file this depends on or null if no such file is known. Also returns null if the main file
 		/// does not exist</returns>
-		public virtual string GetFileThisDependsOn(string fileName)
+		public virtual string? GetFileThisDependsOn(string fileName)
 		{
 			FileInfo fi = new FileInfo(fileName);
 			if (string.Compare(fi.Extension, "PDB", StringComparison.OrdinalIgnoreCase) == 0)

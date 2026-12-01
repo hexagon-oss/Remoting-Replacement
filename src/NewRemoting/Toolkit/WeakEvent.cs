@@ -21,7 +21,7 @@ namespace NewRemoting.Toolkit
 		protected readonly object _eventEntriesReadLock;
 		private readonly object _eventEntriesModifiyLock;
 		private readonly T _raiser;
-		private readonly Action<AggregateException> _onException;
+		private readonly Action<AggregateException>? _onException;
 		protected readonly IWeakEventInvoker _invoker;
 
 		private List<WeakEventEntry> _eventEntries = new List<WeakEventEntry>();
@@ -37,7 +37,7 @@ namespace NewRemoting.Toolkit
 				throw new ArgumentException("T must be a delegate type");
 			}
 
-			MethodInfo invoke = typeof(T).GetMethod("Invoke");
+			MethodInfo invoke = typeof(T).GetMethod("Invoke") ?? throw new ArgumentException("T must be a delegate type and thus have an Invoke method");
 
 			if (invoke.ReturnType != typeof(void))
 			{
@@ -50,7 +50,7 @@ namespace NewRemoting.Toolkit
 		/// </summary>
 		/// <param name="onException">If not null, thre raise mthod does not throw an exception, this action is called instead</param>
 		/// <param name="invoker">Invoker implementation which handles each invokartion of a target</param>
-		internal WeakEvent(Action<AggregateException> onException, IWeakEventInvoker invoker)
+		internal WeakEvent(Action<AggregateException>? onException, IWeakEventInvoker? invoker)
 		{
 			_invoker = invoker ?? this;
 			_onException = onException;
@@ -85,7 +85,7 @@ namespace NewRemoting.Toolkit
 		/// <exception cref="AggregateException">One or more exeptions occured in event handlers</exception>
 		protected void RaiseInternal(object[] arguments)
 		{
-			AggregateException aggregateException;
+			AggregateException? aggregateException;
 			bool removeRequired = false;
 			lock (_eventEntriesReadLock)
 			{
@@ -114,10 +114,10 @@ namespace NewRemoting.Toolkit
 			return false;
 		}
 
-		protected virtual bool InvokeTargets(object[] arguments, List<WeakEventEntry> eventEntries, out AggregateException aggregateException)
+		protected virtual bool InvokeTargets(object[] arguments, List<WeakEventEntry> eventEntries, out AggregateException? aggregateException)
 		{
 			bool removalRequired = false;
-			List<Exception> exceptions = null;
+			List<Exception>? exceptions = null;
 			aggregateException = null;
 			foreach (var eventEntry in eventEntries)
 			{
@@ -147,7 +147,7 @@ namespace NewRemoting.Toolkit
 			return removalRequired;
 		}
 
-		public bool InvokeTarget(WeakEventEntry target, object[] arguments)
+		public bool InvokeTarget(WeakEventEntry target, object?[] arguments)
 		{
 			bool removalRequired = !target.Invoke(arguments);
 			return removalRequired;
@@ -158,11 +158,11 @@ namespace NewRemoting.Toolkit
 		/// </summary>
 		public void Add(T invocationTarget)
 		{
-			Delegate del = invocationTarget as Delegate;
+			Delegate? del = invocationTarget as Delegate;
 			if (del != null)
 			{
 				MethodInfo targetMethod = del.Method;
-				object targetInstance = del.Target;
+				object? targetInstance = del.Target;
 
 				WeakEventEntry entry = new WeakEventEntry(CreateInvoker(targetMethod), targetMethod, targetInstance);
 				lock (_eventEntriesModifiyLock)
@@ -187,7 +187,7 @@ namespace NewRemoting.Toolkit
 			if (eh != null)
 			{
 				Delegate d = (Delegate)(object)eh;
-				object targetInstance = d.Target;
+				object? targetInstance = d.Target;
 				MethodInfo targetMethod = d.Method;
 				lock (_eventEntriesModifiyLock)
 				{
@@ -247,7 +247,7 @@ namespace NewRemoting.Toolkit
 		{
 			Type delgateType = typeof(T);
 
-			var invokeParameterInfos = delgateType.GetMethod("Invoke").GetParameters();
+			var invokeParameterInfos = delgateType.GetMethod("Invoke")!.GetParameters();
 			Type[] raiserArgumentTypes = new Type[invokeParameterInfos.Length + 1];
 			raiserArgumentTypes[0] = GetType(); // the fist argument type is WeakEvent (this) pointer
 			for (int i = 0; i < invokeParameterInfos.Length; i++)
@@ -284,7 +284,7 @@ namespace NewRemoting.Toolkit
 			il.EmitCall(OpCodes.Call, GetType().GetMethod(nameof(RaiseInternal), BindingFlags.NonPublic | BindingFlags.Instance)!, null);
 
 			il.Emit(OpCodes.Ret);
-			return dm.CreateDelegate(delgateType, this) as T;
+			return (dm.CreateDelegate(delgateType, this) as T)!;
 		}
 	}
 }

@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using System.Text;
 using System.Threading.Tasks;
 
@@ -38,10 +39,10 @@ namespace NewRemoting
 		/// <returns>True when this instance is new or not registered on the server side, false otherwise</returns>
 		public bool RegisterDelegate(InstanceManager instanceManager, Delegate delegateToRegister, string otherSideProcessId, string instanceId)
 		{
-			var addEventMethod = GetType().GetMethod("add_Event");
+			MethodInfo addEventMethod = GetType().GetMethod("add_Event")!;
 			// Try to add proxy to instance manager - this may return another, existing instance due to a race condition
 			// In this case, we only need to register, like in the case where we already found the object in the list.
-			var usedInstance = instanceManager.AddInstance(this, instanceId, otherSideProcessId, GetType(), GetType().AssemblyQualifiedName, false);
+			var usedInstance = instanceManager.AddInstance(this, instanceId, otherSideProcessId, GetType(), GetType().AssemblyQualifiedName!, false);
 			DelegateProxyOnClientBase usedProxy = (DelegateProxyOnClientBase)usedInstance;
 			lock (usedProxy)
 			{
@@ -75,7 +76,7 @@ namespace NewRemoting
 			{
 				// Remove proxy class if this was the last client
 				var proxyType = GetType(); // Important: This gets actual type, which is always a derived type.
-				var removeEventMethod = proxyType.GetMethod("remove_Event");
+				var removeEventMethod = proxyType.GetMethod("remove_Event")!;
 				removeEventMethod.Invoke(this, new[] { delegateToUnregister });
 				bool isEmpty = IsEmpty;
 				if (isEmpty)

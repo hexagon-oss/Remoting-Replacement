@@ -8,7 +8,7 @@ namespace NewRemoting.Toolkit
 	public class CrossAppDomainCancellationTokenSource : MarshalByRefObject, IDisposable
 	{
 		private readonly CancellationTokenSource _cancellationTokenSource;
-		private Timer _timer;
+		private Timer? _timer;
 		private bool _timerFired;
 
 		public CrossAppDomainCancellationTokenSource()
@@ -47,7 +47,7 @@ namespace NewRemoting.Toolkit
 			_timer.Start();
 		}
 
-		public virtual event Action OnCancellation;
+		public virtual event Action? OnCancellation;
 
 		public virtual bool IsCancellationRequested
 		{
@@ -63,7 +63,7 @@ namespace NewRemoting.Toolkit
 			}
 		}
 
-		private void TimerElapsed(object sender, ElapsedEventArgs args)
+		private void TimerElapsed(object? sender, ElapsedEventArgs args)
 		{
 			_timerFired = true;
 			_timer?.Stop();
@@ -123,7 +123,7 @@ namespace NewRemoting.Toolkit
 			/// The token source. Can be null if this is a remote proxy instance (the class is sealed) or
 			/// if this is a "None" token, one that can never be cancelled.
 			/// </summary>
-			private readonly CrossAppDomainCancellationTokenSource _source;
+			private readonly CrossAppDomainCancellationTokenSource? _source;
 
 			/// <summary>
 			/// Constructor for remote instance

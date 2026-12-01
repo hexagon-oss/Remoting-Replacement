@@ -5,7 +5,7 @@ namespace NewRemoting.Toolkit
 {
 	internal class InvokerRemoteAware : IWeakEventInvoker
 	{
-		public bool InvokeTarget(WeakEventEntry target, object[] arguments)
+		public bool InvokeTarget(WeakEventEntry target, object?[] arguments)
 		{
 			bool removalRequired = true;
 			try

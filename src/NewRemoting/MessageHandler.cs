@@ -3,6 +3,7 @@ using System.Buffers;
 using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
 using System.Net;
@@ -175,7 +176,8 @@ namespace NewRemoting
 						}
 					}
 
-					var proxy = (DelegateProxyOnClientBase)Activator.CreateInstance(proxyType);
+					var proxy = Activator.CreateInstance(proxyType) as DelegateProxyOnClientBase
+						?? throw new InvalidRemotingOperationException($"Unable to create delegate proxy of type {proxyType}");
 					if (!proxy.RegisterDelegate(_instanceManager, del, otherSideProcessId, instanceId))
 					{
 						return false;
@@ -189,7 +191,7 @@ namespace NewRemoting
 					w.Write(arguments.Count);
 					foreach (var argType in arguments)
 					{
-						string arg = argType.AssemblyQualifiedName;
+						string? arg = argType.AssemblyQualifiedName;
 						if (arg == null)
 						{
 							throw new InvalidRemotingOperationException(
@@ -235,7 +237,10 @@ namespace NewRemoting
 				if (del.Target != null)
 				{
 					string instanceId = _instanceManager.GetDelegateTargetIdentifier(del, remoteInstanceId);
-					_instanceManager.AddInstance(del, instanceId, otherSideProcessId, del.GetType(), del.GetType().AssemblyQualifiedName, true);
+					Type delegateType = del.GetType();
+					string delegateTypeName = delegateType.AssemblyQualifiedName
+						?? throw new InvalidRemotingOperationException("Delegate type has no assembly-qualified name");
+					_instanceManager.AddInstance(del, instanceId, otherSideProcessId, delegateType, delegateTypeName, true);
 					w.Write(instanceId);
 				}
 				else
@@ -244,14 +249,17 @@ namespace NewRemoting
 					throw new InvalidRemotingOperationException("The delegate target is a static method");
 				}
 
-				w.Write(del.Method.DeclaringType.AssemblyQualifiedName);
+				Type declaringType = del.Method.DeclaringType
+					?? throw new InvalidRemotingOperationException("Delegate method has no declaring type");
+				w.Write(declaringType.AssemblyQualifiedName
+					?? throw new InvalidRemotingOperationException("Delegate method type has no assembly-qualified name"));
 				w.Write(del.Method.MetadataToken);
 				var generics = del.Method.GetGenericArguments();
 				// If the type of the delegate method is generic, we need to provide its type arguments
 				w.Write(generics.Length);
 				foreach (var genericType in generics)
 				{
-					string arg = genericType.AssemblyQualifiedName;
+					string? arg = genericType.AssemblyQualifiedName;
 					if (arg == null)
 					{
 						throw new InvalidRemotingOperationException("Unresolved generic type or some other undefined case");
@@ -273,14 +281,14 @@ namespace NewRemoting
 		/// <param name="data">The object to write</param>
 		/// <param name="referencesWillBeSentTo">Destination identifier (used to keep track of references that are eventually encoded in the stream)</param>
 		/// <param name="settings">Client settings</param>
-		public void WriteArgumentToStream(BinaryWriter w, object data, string referencesWillBeSentTo, ConnectionSettings settings)
+		public void WriteArgumentToStream(BinaryWriter w, object? data, string referencesWillBeSentTo, ConnectionSettings settings)
 		{
 			if (!_initialized)
 			{
 				throw new RemotingException("Instance is not initialized");
 			}
 
-			if (ReferenceEquals(data, null))
+			if (data is null)
 			{
 				w.Write((int)RemotingReferenceType.NullPointer);
 				return;
@@ -293,7 +301,7 @@ namespace NewRemoting
 				// has an exact match on the remote side.
 				// TODO: For interfaceOnlyClient, this works on interfaces only
 				w.Write((int)RemotingReferenceType.InstanceOfSystemType);
-				w.Write(type.AssemblyQualifiedName);
+				w.Write(type.AssemblyQualifiedName ?? throw new RemotingException($"Type {type} has no valid AssemblyQualifiedName"));
 				LogMsg(RemotingReferenceType.InstanceOfSystemType);
 			}
 			else if (data is IPAddress address)
@@ -312,13 +320,15 @@ namespace NewRemoting
 				LogMsg(RemotingReferenceType.ArrayOfSystemType);
 				for (int i = 0; i < typeArray.Length; i++)
 				{
-					if (typeArray[i] == null)
+					Type? arrayType = typeArray[i];
+					if (arrayType == null)
 					{
 						w.Write(String.Empty);
 					}
 					else
 					{
-						w.Write(typeArray[i].AssemblyQualifiedName);
+						w.Write(arrayType.AssemblyQualifiedName
+							?? throw new RemotingException($"Type {arrayType} has no valid AssemblyQualifiedName"));
 					}
 				}
 			}
@@ -327,14 +337,16 @@ namespace NewRemoting
 				throw new InvalidOperationException(
 					"A CancellationTokenSource cannot be used in a remote call. Use CrossAppDomainCancellationTokenSource instead");
 			}
-			else if (TypeIsContainerWithReference(data, out Type contentType))
+			else if (TypeIsContainerWithReference(data, out Type? contentType))
 			{
-				var list = data as IEnumerable;
+				var list = (IEnumerable)data;
 				w.Write((int)RemotingReferenceType.ContainerType);
 				LogMsg(RemotingReferenceType.ContainerType);
-				w.Write(data.GetType().AssemblyQualifiedName);
-				w.Write(contentType.AssemblyQualifiedName);
-				foreach (object obj in list)
+				w.Write(data.GetType().AssemblyQualifiedName
+					?? throw new RemotingException($"Type {data.GetType()} has no valid AssemblyQualifiedName"));
+				w.Write(contentType.AssemblyQualifiedName
+					?? throw new RemotingException($"Type {contentType} has no valid AssemblyQualifiedName"));
+				foreach (object? obj in list)
 				{
 					// Recursively write the arguments
 					w.Write(true);
@@ -351,7 +363,7 @@ namespace NewRemoting
 			else if (Client.IsRemoteProxy(data))
 			{
 				// Proxies are never serializable
-				if (!_instanceManager.TryGetObjectId(data, out string objectId, out string originalTypeName))
+				if (!_instanceManager.TryGetObjectId(data, out string? objectId, out string? originalTypeName))
 				{
 					throw new RemotingException("A proxy has no existing reference");
 				}
@@ -619,7 +631,7 @@ namespace NewRemoting
 		/// <summary>
 		/// True when this type implements <see cref="IList{T}" /> with T being <see cref="MarshalByRefObject"/>.
 		/// </summary>
-		private bool TypeIsContainerWithReference(object data, out Type type)
+		private bool TypeIsContainerWithReference(object data, [NotNullWhen(true)] out Type? type)
 		{
 			if (data is IList enumerable)
 			{
@@ -642,8 +654,7 @@ namespace NewRemoting
 					type = null;
 					return false;
 				}
-				else if (paramType.IsArray && paramType.GetElementType().IsValueType &&
-						 paramType.GetElementType().IsPrimitive)
+				else if (paramType.IsArray && paramType.GetElementType() is { IsValueType: true, IsPrimitive: true })
 				{
 					type = null;
 					return false;
@@ -692,7 +703,7 @@ namespace NewRemoting
 			{
 				methodBase = mi.Constructor;
 
-				object returnValue = ReadArgumentFromStream(reader, methodBase, invocation, true,
+				object? returnValue = ReadArgumentFromStream(reader, methodBase, invocation, true,
 					methodBase.DeclaringType, otherSideProcessId, settings);
 				invocation.ReturnValue = returnValue;
 				// out or ref arguments on ctors are rare, but not generally forbidden, so we continue here
@@ -700,7 +711,7 @@ namespace NewRemoting
 			else if (invocation is ManualInvocation mi2 && mi2.TargetType != null)
 			{
 				// This happens if we request a remote instance directly (by interface type)
-				object returnValue = ReadArgumentFromStream(reader, mi2.Method, invocation, true, mi2.TargetType,
+				object? returnValue = ReadArgumentFromStream(reader, mi2.Method, invocation, true, mi2.TargetType,
 					otherSideProcessId, settings);
 				invocation.ReturnValue = returnValue;
 				return;
@@ -711,7 +722,7 @@ namespace NewRemoting
 				methodBase = me;
 				if (me.ReturnType != typeof(void))
 				{
-					object returnValue = ReadArgumentFromStream(reader, methodBase, invocation, true, me.ReturnType,
+					object? returnValue = ReadArgumentFromStream(reader, methodBase, invocation, true, me.ReturnType,
 						otherSideProcessId, settings);
 					invocation.ReturnValue = returnValue;
 				}
@@ -724,10 +735,12 @@ namespace NewRemoting
 					methodBase.DeclaringType.IsSubclassOf(typeof(Stream)))
 				{
 					// Copy the contents of the array-to-be-filled
-					object byRefValue = ReadArgumentFromStream(reader, methodBase, invocation, false,
+					object? byRefValue = ReadArgumentFromStream(reader, methodBase, invocation, false,
 						byRefArguments.ParameterType, otherSideProcessId, settings);
-					Array source = (Array)byRefValue; // The data from the remote side
-					Array destination = ((Array)invocation.Arguments[index]); // The argument to be filled
+					Array source = byRefValue as Array
+						?? throw new RemotingException("Expected array data for an array by-reference argument");
+					Array destination = invocation.Arguments[index] as Array
+						?? throw new RemotingException("Expected an array destination for an array by-reference argument");
 					if (source.Length != destination.Length)
 					{
 						throw new RemotingException("Array size mismatch: Return data size inconsistent");
@@ -737,17 +750,17 @@ namespace NewRemoting
 				}
 				else if (byRefArguments.ParameterType.IsByRef)
 				{
-					object byRefValue = ReadArgumentFromStream(reader, methodBase, invocation, false,
+					object? byRefValue = ReadArgumentFromStream(reader, methodBase, invocation, false,
 						byRefArguments.ParameterType, otherSideProcessId, settings);
-					invocation.Arguments[index] = byRefValue;
+					invocation.SetArgumentValue(index, byRefValue);
 				}
 
 				index++;
 			}
 		}
 
-		public object ReadArgumentFromStream(BinaryReader r, MethodBase callingMethod, IInvocation invocation,
-			bool canAttemptToInstantiate, Type typeOfArgument, string otherSideProcessId, ConnectionSettings settings)
+		public object? ReadArgumentFromStream(BinaryReader r, MethodBase? callingMethod, IInvocation? invocation,
+			bool canAttemptToInstantiate, Type? typeOfArgument, string otherSideProcessId, ConnectionSettings settings)
 		{
 			if (!_initialized)
 			{
@@ -765,7 +778,7 @@ namespace NewRemoting
 					string typeName = r.ReadString();
 					int dataLength = r.ReadInt32();
 					Type t = Server.GetTypeFromAnyAssembly(typeName);
-					object decodedArg = JsonSerializer.Deserialize(new JsonSplitStream(r.BaseStream, dataLength), t, formatter);
+					object? decodedArg = JsonSerializer.Deserialize(new JsonSplitStream(r.BaseStream, dataLength), t, formatter);
 
 					_formatterFactory.FinalizeDeserialization(r, formatter);
 
@@ -778,7 +791,7 @@ namespace NewRemoting
 					string objectId = r.ReadString();
 					string typeName = r.ReadString();
 					int providedInterfaces = r.ReadInt32();
-					List<string> knownInterfaces = null;
+					List<string>? knownInterfaces = null;
 					for (int i = 0; i < providedInterfaces; i++)
 					{
 						if (knownInterfaces == null)
@@ -789,10 +802,8 @@ namespace NewRemoting
 						knownInterfaces.Add(r.ReadString());
 					}
 
-					object instance = null;
-					instance = InstanceManager.CreateOrGetProxyForObjectId(invocation, canAttemptToInstantiate,
+					return InstanceManager.CreateOrGetProxyForObjectId(invocation, canAttemptToInstantiate,
 						typeOfArgument, typeName, objectId, knownInterfaces);
-					return instance;
 				}
 
 				case RemotingReferenceType.InstanceOfSystemType:
@@ -805,7 +816,7 @@ namespace NewRemoting
 				case RemotingReferenceType.ArrayOfSystemType:
 				{
 					int count = r.ReadInt32();
-					Type[] ts = new Type[count];
+					Type?[] ts = new Type?[count];
 					for (int i = 0; i < count; i++)
 					{
 						string typeName = r.ReadString();
@@ -828,7 +839,8 @@ namespace NewRemoting
 					string typeName = r.ReadString();
 					Type t = Server.GetTypeFromAnyAssembly(typeName);
 					Type contentType = Server.GetTypeFromAnyAssembly(r.ReadString());
-					IList list = (IList)Activator.CreateInstance(t);
+					IList list = Activator.CreateInstance(t) as IList
+						?? throw new RemotingException($"Unable to create a list of type {t}");
 					bool cont = r.ReadBoolean();
 					while (cont)
 					{
@@ -1004,7 +1016,7 @@ namespace NewRemoting
 						}
 
 						// Determine the method to call on the client side.
-						Type typeOfTarget = null;
+						Type typeOfTarget;
 						if (hasReturnValue)
 						{
 							switch (typeOfGenericArguments.Length)
@@ -1074,12 +1086,13 @@ namespace NewRemoting
 						}
 
 						var methodInfoOfTarget = typeOfTarget.GetMethod("FireEvent",
-							BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+							BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+							?? throw new InvalidRemotingOperationException($"Delegate proxy type {typeOfTarget} has no FireEvent method");
 
 						// This creates an instance of the DelegateInternalSink class, which acts as a proxy for delegate callbacks. Instead of the actual delegate
 						// target, we register a method from this class as a delegate target
 						DelegateInternalSink internalSink;
-						if (_instanceManager.TryGetObjectFromId(instanceId, out object sink))
+						if (_instanceManager.TryGetObjectFromId(instanceId, out object? sink))
 						{
 							internalSink = (DelegateInternalSink)sink;
 							// throw new InvalidRemotingOperationException($"Instance id {instanceId} already has a DelegateInternalSink");
@@ -1088,8 +1101,11 @@ namespace NewRemoting
 						{
 							var interceptor = InstanceManager.GetInterceptor(_interceptors, instanceId);
 							internalSink = new DelegateInternalSink(interceptor, instanceId, methodInfoOfTarget);
+							Type sinkType = internalSink.GetType();
+							string sinkTypeName = sinkType.AssemblyQualifiedName
+								?? throw new InvalidRemotingOperationException("Delegate sink type has no assembly-qualified name");
 							var usedInstance = _instanceManager.AddInstance(internalSink, instanceId, interceptor.OtherSideProcessId,
-								internalSink.GetType(), internalSink.GetType().AssemblyQualifiedName, false);
+								sinkType, sinkTypeName, false);
 
 							internalSink = (DelegateInternalSink)usedInstance;
 						}
@@ -1099,22 +1115,18 @@ namespace NewRemoting
 						// TODO: This copying of arrays here is not really performance-friendly
 						var argumentsOfTarget = methodInfoOfTarget.GetParameters().Select(x => x.ParameterType).ToList();
 
-						IEnumerable<MethodInfo> possibleSinks = null;
-
 						MethodInfo localSinkTarget;
 						if (methodInfoOfTarget.ReturnType == typeof(void))
 						{
-							possibleSinks = internalSink.GetType().GetMethods(BindingFlags.Instance | BindingFlags.Public)
+							var possibleSinks = internalSink.GetType().GetMethods(BindingFlags.Instance | BindingFlags.Public)
 								.Where(x => x.Name == "ActionSink");
-							localSinkTarget =
-								possibleSinks.Single(x => x.GetGenericArguments().Length == argumentsOfTarget.Count);
+							localSinkTarget = possibleSinks.Single(x => x.GetGenericArguments().Length == argumentsOfTarget.Count);
 						}
 						else
 						{
-							possibleSinks = internalSink.GetType().GetMethods(BindingFlags.Instance | BindingFlags.Public)
+							var possibleSinks = internalSink.GetType().GetMethods(BindingFlags.Instance | BindingFlags.Public)
 								.Where(x => x.Name == "FuncSink");
-							localSinkTarget = possibleSinks.Single(x =>
-								x.GetGenericArguments().Length == argumentsOfTarget.Count + 1);
+							localSinkTarget = possibleSinks.Single(x => x.GetGenericArguments().Length == argumentsOfTarget.Count + 1);
 							argumentsOfTarget.Add(methodInfoOfTarget.ReturnType);
 						}
 
@@ -1124,9 +1136,14 @@ namespace NewRemoting
 						}
 
 						// create the local server side delegate
-						Delegate newDelegate = Delegate.CreateDelegate(typeOfArgument, internalSink, localSinkTarget);
+						Type delegateType = typeOfArgument
+							?? throw new InvalidRemotingOperationException("Delegate type is missing from the event request");
+						Delegate newDelegate = Delegate.CreateDelegate(delegateType, internalSink, localSinkTarget);
 						string delegateId = _instanceManager.GetDelegateTargetIdentifier(newDelegate, otherSideProcessId);
-						var actualInstance = _instanceManager.AddInstance(newDelegate, delegateId, otherSideProcessId, newDelegate.GetType(), newDelegate.GetType().AssemblyQualifiedName, false);
+						Type newDelegateType = newDelegate.GetType();
+						string newDelegateTypeName = newDelegateType.AssemblyQualifiedName
+							?? throw new InvalidRemotingOperationException("Delegate type has no assembly-qualified name");
+						var actualInstance = _instanceManager.AddInstance(newDelegate, delegateId, otherSideProcessId, newDelegateType, newDelegateTypeName, false);
 						var actualDelegate = (Delegate)actualInstance;
 						if (ReferenceEquals(actualDelegate, newDelegate))
 						{
@@ -1185,8 +1202,9 @@ namespace NewRemoting
 					Type typeOfTarget = Server.GetTypeFromAnyAssembly(typeOfTargetName);
 
 					var methods = typeOfTarget.GetMethods(BindingFlags.Instance | BindingFlags.Static |
-														  BindingFlags.Public | BindingFlags.NonPublic);
-					MethodInfo methodInfoOfTarget = methods.First(x => x.MetadataToken == tokenOfTargetMethod);
+												  BindingFlags.Public | BindingFlags.NonPublic);
+					MethodInfo methodInfoOfTarget = methods.FirstOrDefault(x => x.MetadataToken == tokenOfTargetMethod)
+						?? throw new RemotingException($"Unable to find delegate method with metadata token {tokenOfTargetMethod}");
 					if (methodGenericArgs > 0)
 					{
 						methodInfoOfTarget = methodInfoOfTarget.MakeGenericMethod(typeOfGenericArguments);
@@ -1199,30 +1217,32 @@ namespace NewRemoting
 					// This creates an instance of the DelegateInternalSink class, which acts as a proxy for delegate callbacks. Instead of the actual delegate
 					// target, we register a method from this class as a delegate target
 					DelegateInternalSink internalSink;
-					if (_instanceManager.TryGetObjectFromId(instanceId, out object sink))
+					if (_instanceManager.TryGetObjectFromId(instanceId, out object? sink))
 					{
 						internalSink = (DelegateInternalSink)sink;
 					}
 					else
 					{
 						internalSink = new DelegateInternalSink(interceptor, instanceId, methodInfoOfTarget);
+						Type sinkType = internalSink.GetType();
+						string sinkTypeName = sinkType.AssemblyQualifiedName
+							?? throw new InvalidRemotingOperationException("Delegate sink type has no assembly-qualified name");
 						var usedInstance = _instanceManager.AddInstance(internalSink, instanceId, interceptor.OtherSideProcessId,
-							internalSink.GetType(), internalSink.GetType().AssemblyQualifiedName, false);
+							sinkType, sinkTypeName, false);
 						internalSink = (DelegateInternalSink)usedInstance;
 					}
 
-					IEnumerable<MethodInfo> possibleSinks = null;
 					MethodInfo localSinkTarget;
 					if (methodInfoOfTarget.ReturnType == typeof(void))
 					{
-						possibleSinks = internalSink.GetType().GetMethods(BindingFlags.Instance | BindingFlags.Public)
+						var possibleSinks = internalSink.GetType().GetMethods(BindingFlags.Instance | BindingFlags.Public)
 							.Where(x => x.Name == "ActionSink");
 						localSinkTarget =
 							possibleSinks.Single(x => x.GetGenericArguments().Length == argumentsOfTarget.Count);
 					}
 					else
 					{
-						possibleSinks = internalSink.GetType().GetMethods(BindingFlags.Instance | BindingFlags.Public)
+						var possibleSinks = internalSink.GetType().GetMethods(BindingFlags.Instance | BindingFlags.Public)
 							.Where(x => x.Name == "FuncSink");
 						localSinkTarget = possibleSinks.Single(x =>
 							x.GetGenericArguments().Length == argumentsOfTarget.Count + 1);
@@ -1235,7 +1255,9 @@ namespace NewRemoting
 					}
 
 					// No need to register - this is a delegate used as method argument in an "ordinary" call
-					var newDelegate = Delegate.CreateDelegate(typeOfArgument, internalSink, localSinkTarget);
+					Type delegateType = typeOfArgument
+						?? throw new InvalidRemotingOperationException("Delegate type is missing from the method pointer");
+					var newDelegate = Delegate.CreateDelegate(delegateType, internalSink, localSinkTarget);
 					return newDelegate;
 				}
 
@@ -1267,7 +1289,7 @@ namespace NewRemoting
 				// the read counter part of WriteArgumentToStream does not handle strings
 				if (property.PropertyType == typeof(string))
 				{
-					string valueText = value as string;
+					string? valueText = value as string;
 					w.Write(valueText ?? string.Empty);
 				}
 				else
@@ -1338,11 +1360,11 @@ namespace NewRemoting
 			return root;
 		}
 
-		private static (string Name, object Value) DecodeProperty(PropertyInfo property, BinaryReader reader, string otherSideProcessId, MessageHandler handler)
+		private static (string Name, object? Value) DecodeProperty(PropertyInfo? property, BinaryReader reader, string otherSideProcessId, MessageHandler handler)
 		{
 			if (property != null)
 			{
-				object propertyVal;
+				object? propertyVal;
 				if (property.PropertyType == typeof(string))
 				{
 					propertyVal = reader.ReadString();
@@ -1351,8 +1373,8 @@ namespace NewRemoting
 				{
 					try
 					{
-						propertyVal = handler?.ReadArgumentFromStream(reader, null, null, true,
-							property.PropertyType, otherSideProcessId, null);
+						propertyVal = handler.ReadArgumentFromStream(reader, null, null, true,
+							property.PropertyType, otherSideProcessId, new ConnectionSettings());
 					}
 					catch (Exception)
 					{
@@ -1366,16 +1388,16 @@ namespace NewRemoting
 			return (string.Empty, null);
 		}
 
-		private static List<(string Name, object Value)> DecodeProperties(int propertyCount, BinaryReader reader, string otherSideProcessId, Type exceptionType, MessageHandler handler)
+		private static List<(string Name, object? Value)> DecodeProperties(int propertyCount, BinaryReader reader, string otherSideProcessId, Type exceptionType, MessageHandler handler)
 		{
-			var props = new List<(string Name, object Value)>();
+			var props = new List<(string Name, object? Value)>();
 			var properties = exceptionType.GetProperties();
 			var countFromReflection = properties.Count(x => x.CanWrite);
 
 			for (var i = 0; i < propertyCount; i++)
 			{
 				var propertyName = reader.ReadString();
-				PropertyInfo property = properties.SingleOrDefault(x => x.Name.Equals(propertyName, StringComparison.Ordinal));
+				PropertyInfo? property = properties.SingleOrDefault(x => x.Name.Equals(propertyName, StringComparison.Ordinal));
 				if (property != null)
 				{
 					var nameValue = DecodeProperty(property, reader, otherSideProcessId, handler);
@@ -1397,7 +1419,7 @@ namespace NewRemoting
 			string remoteStack = reader.ReadString();
 			Type exceptionType = Server.GetTypeFromAnyAssembly(exceptionTypeName);
 			var countProperties = reader.ReadInt32();
-			var propertiesNameValues = new List<(string Name, object Value)>();
+			var propertiesNameValues = new List<(string Name, object? Value)>();
 
 			if (countProperties != 0)
 			{
@@ -1409,7 +1431,7 @@ namespace NewRemoting
 			ctors = ctors.OrderByDescending(x => x.GetParameters().Length).ToArray();
 
 			// Manually search the deserialization constructor. Activator.CreateInstance is not helpful when something is wrong
-			Exception decodedException = null;
+			Exception? decodedException = null;
 			if (exceptionType == typeof(AggregateException))
 			{
 				var cnt = reader.ReadInt32();
@@ -1429,7 +1451,7 @@ namespace NewRemoting
 					if (parameters.Length == 2 && parameters[0].ParameterType == typeof(string) &&
 						parameters[1].ParameterType == typeof(Exception))
 					{
-						decodedException = (Exception)ctor.Invoke(new object[] { remoteMessage, null });
+						decodedException = (Exception)ctor.Invoke(new object?[] { remoteMessage, null });
 						break;
 					}
 

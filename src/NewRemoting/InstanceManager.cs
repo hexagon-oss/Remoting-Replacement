@@ -181,7 +181,10 @@ namespace NewRemoting
 				}
 			}
 
-			AddInstance(instance, id, willBeSentTo, instance.GetType(), instance.GetType().AssemblyQualifiedName, true);
+			Type originalType = instance.GetType();
+			string originalTypeName = originalType.AssemblyQualifiedName
+				?? throw new InvalidOperationException($"Type {originalType} does not have an assembly-qualified name");
+			AddInstance(instance, id, willBeSentTo, originalType, originalTypeName, true);
 			return id;
 		}
 
@@ -221,9 +224,9 @@ namespace NewRemoting
 		/// <param name="instance">Returns the object instance (this is normally a real instance and not a proxy, but this is not always true
 		/// when transient servers exist)</param>
 		/// <returns>True when an object with the given id was found, false otherwise</returns>
-		public bool TryGetObjectFromId(string id, [NotNullWhen(true)]out object instance)
+		public bool TryGetObjectFromId(string id, [NotNullWhen(true)] out object? instance)
 		{
-			if (s_objects.TryGetValue(id, out InstanceInfo value))
+			if (s_objects.TryGetValue(id, out var value))
 			{
 				instance = value.QueryInstance();
 				if (instance != null)
@@ -236,14 +239,14 @@ namespace NewRemoting
 			return false;
 		}
 
-		public object AddInstance(object instance, string objectId, string willBeSentTo, Type originalType, string originalTypeName, bool doThrowOnDuplicate)
+		public object AddInstance(object instance, string objectId, string? willBeSentTo, Type? originalType, string originalTypeName, bool doThrowOnDuplicate)
 		{
 			if (instance == null)
 			{
 				throw new ArgumentNullException(nameof(instance));
 			}
 
-			if (Client.IsProxyType(originalType))
+			if (originalType != null && Client.IsProxyType(originalType))
 			{
 				throw new ArgumentException("The original type cannot be a proxy", nameof(originalType));
 			}
@@ -270,8 +273,8 @@ namespace NewRemoting
 				// Update existing info object with new client information
 				lock (existingInfo)
 				{
-					usedInstance = existingInfo.QueryInstance();
-					if (existingInfo.IsReleased)
+					var existingInstance = existingInfo.QueryInstance();
+					if (existingInstance == null || existingInfo.IsReleased)
 					{
 						// if marked as no longer needed, revive by setting the instance
 						existingInfo.SetInstance(instance);
@@ -279,6 +282,7 @@ namespace NewRemoting
 					}
 					else
 					{
+						usedInstance = existingInstance;
 						if (doThrowOnDuplicate && !ReferenceEquals(usedInstance, instance))
 						{
 							var msg = FormattableString.Invariant(
@@ -307,15 +311,14 @@ namespace NewRemoting
 		/// <summary>
 		/// Gets the instance id for a given object.
 		/// </summary>
-		public bool TryGetObjectId(object instance, out string instanceId, out string originalTypeName)
+		public bool TryGetObjectId(object instance, [NotNullWhen(true)] out string? instanceId, [NotNullWhen(true)] out string? originalTypeName)
 		{
 			if (ReferenceEquals(instance, null))
 			{
 				throw new ArgumentNullException(nameof(instance));
 			}
 
-			ReverseInstanceInfo ri;
-			if (s_instanceNames.TryGetValue(instance, out ri))
+			if (s_instanceNames.TryGetValue(instance, out var ri))
 			{
 				instanceId = ri.ObjectId;
 				originalTypeName = ri.ObjectType;
@@ -345,26 +348,25 @@ namespace NewRemoting
 		/// <param name="id">The object id</param>
 		/// <param name="typeOfCallerName">The type of caller (only used for debugging purposes)</param>
 		/// <param name="methodId">The method about to call (only used for debugging)</param>
-		/// <param name="wasDelegateTarget">True if the <paramref name="id"/> references a delegate target, but is no longer present (rare
-		/// race condition when a callback happens at the same time the event is disconnected)</param>
-		/// <returns>The object from the global cache</returns>
-		/// <exception cref="InvalidOperationException">The object didn't exist (unless it was a delegate target call)</exception>
-		public object GetObjectFromId(string id, string typeOfCallerName, string methodId, out bool wasDelegateTarget)
+		/// <param name="obj">The object found.</param>
+		/// <returns>True if the instance is a delegate target, false otherwise</returns>
+		/// <exception cref="InvalidOperationException">The object didn't exist, and it wasn't a delegate target</exception>
+		public bool GetObjectFromId(string id, string typeOfCallerName, string methodId, [NotNullWhen(false)] out object? obj)
 		{
-			if (!TryGetObjectFromId(id, out object instance))
+			if (!TryGetObjectFromId(id, out var instance))
 			{
 				if (id.Contains($"/{DelegateIdentifier}/", StringComparison.Ordinal))
 				{
 					_logger.LogWarning($"Callback delegate for {id} is gone. Attempting to ignore this, as it likely just deregistered");
-					wasDelegateTarget = true;
-					return null;
+					obj = null;
+					return true;
 				}
 
 				throw new InvalidOperationException($"Could not locate instance with ID {id} or it is not local. Local identifier: {ProcessIdentifier}, type of caller {typeOfCallerName}, methodId {methodId}");
 			}
 
-			wasDelegateTarget = false;
-			return instance;
+			obj = instance;
+			return false;
 		}
 
 		public void Clear()
@@ -491,44 +493,31 @@ namespace NewRemoting
 		}
 
 		object IInstanceManager.CreateOrGetProxyForObjectId(bool canAttemptToInstantiate,
-			Type typeOfArgument, string typeName, string objectId, List<string> knownInterfaceNames)
+			Type? typeOfArgument, string typeName, string objectId, List<string>? knownInterfaceNames)
 		{
 			return CreateOrGetProxyForObjectId(null, canAttemptToInstantiate, typeOfArgument, typeName, objectId, knownInterfaceNames);
 		}
 
-		public object CreateOrGetProxyForObjectId(IInvocation invocation, bool canAttemptToInstantiate,
-			Type typeOfArgument, string typeName, string objectId, List<string> knownInterfaceNames)
+		public object CreateOrGetProxyForObjectId(IInvocation? invocation, bool canAttemptToInstantiate,
+			Type? typeOfArgument, string typeName, string objectId, List<string>? knownInterfaceNames)
 		{
 			if (!_interceptors.Any())
 			{
 				throw new InvalidOperationException("Interceptor not set. Invalid initialization sequence");
 			}
 
-			object instance;
-			Type type = string.IsNullOrEmpty(typeName) ? null : Server.GetTypeFromAnyAssembly(typeName,
+			Type? type = string.IsNullOrEmpty(typeName) ? null : Server.GetTypeFromAnyAssembly(typeName,
 				knownInterfaceNames == null || knownInterfaceNames.Count == 0);
-			if (type == null)
+			// A reference to an existing proxy may omit the type name.
+			if (TryGetObjectFromId(objectId, out var existingInstance))
 			{
-				// The type name may be omitted if the client knows that this instance must exist
-				// (i.e. because it is sending a reference to a proxy back)
-				if (TryGetObjectFromId(objectId, out instance))
-				{
-					_logger?.LogDebug($"Found an instance for object id {objectId}");
-					return instance;
-				}
-
-				if (knownInterfaceNames.Count == 0)
-				{
-					throw new RemotingException("Unknown type found in argument stream");
-				}
+				_logger?.LogDebug($"Found an instance for object id {objectId}");
+				return existingInstance;
 			}
-			else
+
+			if (type == null && (typeOfArgument == null || knownInterfaceNames == null || knownInterfaceNames.Count == 0))
 			{
-				if (TryGetObjectFromId(objectId, out instance))
-				{
-					_logger?.LogDebug($"Found an instance for object id {objectId}");
-					return instance;
-				}
+				throw new RemotingException("Unknown type found in argument stream");
 			}
 
 			if (IsLocalInstanceId(objectId))
@@ -538,30 +527,35 @@ namespace NewRemoting
 
 			var interceptor = GetInterceptor(_interceptors, objectId);
 			// Create a class proxy with all interfaces proxied as well.
-			Type[] interfaces = null;
+			Type[] interfaces;
 			if (type != null)
 			{
 				interfaces = type.GetInterfaces();
 			}
 			else
 			{
-				interfaces = new Type[knownInterfaceNames.Count];
+				interfaces = new Type[knownInterfaceNames!.Count];
 				for (var index = 0; index < knownInterfaceNames.Count; index++)
 				{
 					var interfaceToFind = knownInterfaceNames[index];
-					var tt = Server.GetTypeFromAnyAssembly(interfaceToFind, true);
+					var tt = Server.GetTypeFromAnyAssembly(interfaceToFind);
 					interfaces[index] = tt;
 				}
 			}
 
-			ManualInvocation mi = invocation as ManualInvocation;
+			object instance;
+			ManualInvocation? mi = invocation as ManualInvocation;
 			if (typeOfArgument != null && typeOfArgument.IsInterface)
 			{
 				_logger?.Log(LogLevel.Debug, $"Create interface proxy for main type {typeOfArgument}");
 				// If the call returns an interface, only create an interface proxy, because we might not be able to instantiate the actual class (because it's not public, it's sealed, has no public ctors, etc)
 				instance = ProxyGenerator.CreateInterfaceProxyWithoutTarget(typeOfArgument, interfaces, interceptor);
 			}
-			else if (canAttemptToInstantiate && (!type.IsSealed) && (MessageHandler.HasDefaultCtor(type) || (mi != null && invocation.Arguments.Length > 0 && mi.Constructor != null)))
+			else if (type == null)
+			{
+				throw new RemotingException("Cannot create a proxy without a concrete type or an expected interface type");
+			}
+			else if (canAttemptToInstantiate && (!type.IsSealed) && (MessageHandler.HasDefaultCtor(type) || (mi != null && mi.Arguments.Length > 0 && mi.Constructor != null)))
 			{
 				_logger?.Log(LogLevel.Debug, $"Create class proxy for main type {type}");
 				if (MessageHandler.HasDefaultCtor(type))
@@ -572,7 +566,7 @@ namespace NewRemoting
 				{
 					// We can attempt to create a class proxy if we have ctor arguments and the type is not sealed. But only if we are really calling into a ctor, otherwise the invocation
 					// arguments are the method arguments that created this instance as return value and then obviously the arguments are different.
-					instance = ProxyGenerator.CreateClassProxy(type, interfaces, ProxyGenerationOptions.Default, invocation.Arguments, interceptor);
+					instance = ProxyGenerator.CreateClassProxy(type, interfaces, ProxyGenerationOptions.Default, mi!.Arguments, interceptor);
 				}
 			}
 			else if ((type.IsSealed || !MessageHandler.HasDefaultCtor(type) || typeOfArgument == typeof(object)) && interfaces.Length > 0)
@@ -632,7 +626,7 @@ namespace NewRemoting
 
 			ulong bit = GetBitFromIndex(id);
 
-			if (s_objects.TryGetValue(objectId, out InstanceInfo ii))
+			if (s_objects.TryGetValue(objectId, out var ii))
 			{
 				lock (ii)
 				{
@@ -655,7 +649,7 @@ namespace NewRemoting
 			_interceptors.Add(interceptor.OtherSideProcessId, interceptor);
 		}
 
-		private void MarkInstanceAsInUseBy(string willBeSentTo, InstanceInfo instanceInfo)
+		private void MarkInstanceAsInUseBy(string? willBeSentTo, InstanceInfo instanceInfo)
 		{
 			if (!instanceInfo.IsLocal)
 			{
@@ -715,8 +709,8 @@ namespace NewRemoting
 		internal class InstanceInfo
 		{
 			private readonly InstanceManager _owningInstanceManager;
-			private object _instanceHardReference;
-			private WeakReference _instanceWeakReference;
+			private object? _instanceHardReference;
+			private WeakReference? _instanceWeakReference;
 
 			public InstanceInfo(object obj, string identifier, bool isLocal, string originalTypeName, InstanceManager owner)
 			{
@@ -773,7 +767,7 @@ namespace NewRemoting
 
 			private void Resurrect()
 			{
-				object instance = _instanceWeakReference?.Target;
+				object? instance = _instanceWeakReference?.Target;
 				_instanceHardReference = instance;
 				_instanceWeakReference = null;
 			}
@@ -784,7 +778,7 @@ namespace NewRemoting
 			/// <remarks>
 			/// Implemented as method, because has a side effect.
 			/// </remarks>
-			public object QueryInstance()
+			public object? QueryInstance()
 			{
 				if (_instanceHardReference != null)
 				{

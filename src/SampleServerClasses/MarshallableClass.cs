@@ -11,28 +11,28 @@ namespace SampleServerClasses
 	public class MarshallableClass : MarshalByRefObject, IMarshallInterface
 	{
 		private ReferencedComponent _component;
-		private ICallbackInterface _cb;
+		private ICallbackInterface? _cb;
 		private string _name;
-		private byte[] _someData;
+		private byte[]? _someData;
 
-		private string _callbackData;
-		private SimpleCalc _calculator;
-		private Action<int> _progressFeedback;
+		private string? _callbackData;
+		private SimpleCalc? _calculator;
+		private Action<int>? _progressFeedback;
 
-		public event Action AnEvent0;
-		public event Action<string> AnEvent1;
-		public event Action<string, string> AnEvent2;
-		public event Action<string, string, string> AnEvent3;
-		public event Action<string, string, string, string> AnEvent4;
-		public event Action<string, string, string, string, string> AnEvent5;
+		public event Action? AnEvent0;
+		public event Action<string>? AnEvent1;
+		public event Action<string, string>? AnEvent2;
+		public event Action<string, string, string>? AnEvent3;
+		public event Action<string, string, string, string>? AnEvent4;
+		public event Action<string, string, string, string, string>? AnEvent5;
 
-		private ICallbackInterface _instanceForCallback;
+		private ICallbackInterface? _instanceForCallback;
 
 		public MarshallableClass()
 		{
 			_component = new ReferencedComponent();
 			_cb = null;
-			Name = "Unnamed" + GetHashCode();
+			_name = "Unnamed" + GetHashCode();
 			_callbackData = null;
 			_instanceForCallback = null;
 			_someData = new byte[100];
@@ -127,13 +127,13 @@ namespace SampleServerClasses
 			return _component;
 		}
 
-		public virtual T GetInterface<T>()
+		public virtual T? GetInterface<T>()
 			where T : class
 		{
 			return _component as T;
 		}
 
-		public virtual string GetTypeName(Type t)
+		public virtual string? GetTypeName(Type t)
 		{
 			return t.FullName;
 		}
@@ -307,7 +307,7 @@ namespace SampleServerClasses
 
 		public void SetProgress(int progress)
 		{
-			_progressFeedback.Invoke(progress);
+			_progressFeedback?.Invoke(progress);
 		}
 
 		public void RegisterEventOnCallback(ICallbackInterface cb)
@@ -319,7 +319,7 @@ namespace SampleServerClasses
 			}
 		}
 
-		public string DeregisterEvent()
+		public string? DeregisterEvent()
 		{
 			if (_instanceForCallback != null)
 			{

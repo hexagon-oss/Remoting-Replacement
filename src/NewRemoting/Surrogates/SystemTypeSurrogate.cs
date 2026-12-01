@@ -20,7 +20,7 @@ namespace NewRemoting.Surrogates
 				throw new JsonException($"Expected object, got {reader.TokenType}");
 			}
 
-			string typeName = null;
+			string? typeName = null;
 			while (reader.Read())
 			{
 				if (reader.TokenType == JsonTokenType.EndObject)
@@ -41,7 +41,7 @@ namespace NewRemoting.Surrogates
 				throw new JsonException("Not a valid type reference. Metadata item \"AssemblyQualifiedName\" required.");
 			}
 
-			var type = Server.GetTypeFromAnyAssembly(typeName, true);
+			var type = Server.GetTypeFromAnyAssembly(typeName);
 			return type;
 		}
 

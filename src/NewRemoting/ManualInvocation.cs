@@ -15,7 +15,7 @@ namespace NewRemoting
 	{
 		private string _methodName;
 
-		public ManualInvocation(MethodBase method, object[] args)
+		public ManualInvocation(MethodBase method, object?[] args)
 		{
 			if (method is MethodInfo mi)
 			{
@@ -79,7 +79,7 @@ namespace NewRemoting
 			throw new NotImplementedException();
 		}
 
-		public object[] Arguments { get; }
+		public object?[] Arguments { get; }
 		public Type[]? GenericArguments { get; }
 		public object? InvocationTarget { get; }
 		public MethodInfo Method { get; }

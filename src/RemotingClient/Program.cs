@@ -21,9 +21,9 @@ namespace RemotingClient
 		{
 			Console.WriteLine("Hello World of clients!");
 			var parsed = Parser.Default.ParseArguments<CommandLineOptions>(args);
-			CommandLineOptions options = null;
+			CommandLineOptions? options = null;
 			parsed.WithParsed(r => options = r);
-			string certificate = options?.Certificate;
+			string? certificate = options?.Certificate;
 			if (args.Any(x => x == "--debug"))
 			{
 				Console.WriteLine("Waiting for debugger...");
@@ -35,12 +35,12 @@ namespace RemotingClient
 
 			string ip = "localhost";
 
-			if (!string.IsNullOrEmpty(options.Ip))
+			if (!string.IsNullOrEmpty(options?.Ip))
 			{
 				ip = options.Ip;
 			}
 
-			DoSomeRemoting(new AuthenticationInformation(certificate, options.Password), ip);
+			DoSomeRemoting(new AuthenticationInformation(certificate, options?.Password), ip);
 		}
 
 		public static void DoSomeRemoting(AuthenticationInformation certificate, string ip)
@@ -75,7 +75,12 @@ namespace RemotingClient
 			cls.RegisterCallback(cbi);
 			cls.DoCallback();
 
-			IMyComponentInterface myComponentInterface = cls.GetInterface<IMyComponentInterface>();
+			IMyComponentInterface? myComponentInterface = cls.GetInterface<IMyComponentInterface>();
+			if (myComponentInterface == null)
+			{
+				Console.WriteLine("MyComponentInterface is not available. Broken assembly chain?");
+				return;
+			}
 
 			Console.WriteLine("Remote process name is " + myComponentInterface.ProcessName());
 
@@ -112,6 +117,12 @@ namespace RemotingClient
 
 			Console.WriteLine("Getting remote server service...");
 			var serverService = client.RequestRemoteInstance<IRemoteServerService>();
+			if (serverService == null)
+			{
+				Console.WriteLine("Server service is not available. Incompatible server?");
+				return;
+			}
+
 			Stopwatch sw = Stopwatch.StartNew();
 			serverService.Ping();
 			Console.WriteLine($"Pinging took {sw.Elapsed.TotalMilliseconds}ms");
@@ -212,21 +223,21 @@ namespace RemotingClient
 	internal class CommandLineOptions
 	{
 		[Option('c', "certificate", HelpText = "full filename of the certificate")]
-		public string Certificate
+		public string? Certificate
 		{
 			get;
 			set;
 		}
 
 		[Option('w', "password", HelpText = "certificate password")]
-		public string Password
+		public string? Password
 		{
 			get;
 			set;
 		}
 
 		[Option('i', "ip", HelpText = "ip address")]
-		public string Ip
+		public string? Ip
 		{
 			get;
 			set;

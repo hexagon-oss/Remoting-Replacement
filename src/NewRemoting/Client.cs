@@ -34,20 +34,20 @@ namespace NewRemoting
 		private readonly MessageHandler _messageHandler;
 		private readonly InstanceManager _instanceManager;
 		private readonly FormatterFactory _formatterFactory;
-		private readonly AuthenticationInformation _clientAuthentication;
+		private readonly AuthenticationInformation? _clientAuthentication;
 
-		private TcpClient _client;
+		private TcpClient? _client;
 		private BinaryWriter _writer;
 		private BinaryReader _reader;
 		private DefaultProxyBuilder _builder;
 		private ProxyGenerator _proxy;
 		private JsonSerializerOptions _formatter;
-		private Server _server;
+		private Server? _server;
 		private object _accessLock;
 		private TcpClient _serverLink;
 		private bool _connectionConfigured;
 		private bool _disconnected;
-		private X509Certificate2 _certificate;
+		private X509Certificate2? _certificate;
 
 		/// <summary>
 		/// Creates a remoting client for the given server and opens the network connection
@@ -70,7 +70,7 @@ namespace NewRemoting
 		/// <param name="authenticationInformation"> credentials for authentication</param>
 		/// <param name="settings">Advanced connection settings</param>
 		/// <param name="extraConverters">A list of separate type-to-json converters. The use of <see cref="IManualSerialization"/> is preferred, though</param>
-		public Client(string server, int port, AuthenticationInformation authenticationInformation, ConnectionSettings settings, IList<JsonConverter> extraConverters)
+		public Client(string server, int port, AuthenticationInformation? authenticationInformation, ConnectionSettings settings, IList<JsonConverter> extraConverters)
 		{
 			Settings = settings ?? throw new ArgumentNullException(nameof(settings));
 			_clientAuthentication = authenticationInformation;
@@ -206,6 +206,11 @@ namespace NewRemoting
 
 		private SslStream Authenticate(TcpClient client, string targetHost)
 		{
+			if (_clientAuthentication == null)
+			{
+				throw new InvalidOperationException("Client authentication information is not provided - cannot authenticate.");
+			}
+
 			SslStream sslStream = new SslStream(client.GetStream(), false, new RemoteCertificateValidationCallback(ValidateServerCertificate), null);
 			// The server name must match the name on the server certificate.
 			try
@@ -231,7 +236,7 @@ namespace NewRemoting
 			}
 			catch (Exception e) when (e is AuthenticationException or CryptographicException)
 			{
-				Logger?.LogError(e.ToString());
+				Logger.LogError(e.ToString());
 				if (e.InnerException != null)
 				{
 					Console.WriteLine("Inner exception: {0}", e.InnerException.Message);
@@ -253,9 +258,9 @@ namespace NewRemoting
 		/// </summary>
 		/// <param name="proxy">The object to test</param>
 		/// <returns>True if the object is a proxy, false otherwise</returns>
-		public static bool IsRemoteProxy(object proxy)
+		public static bool IsRemoteProxy(object? proxy)
 		{
-			return ProxyUtil.IsProxy(proxy);
+			return proxy != null && ProxyUtil.IsProxy(proxy);
 		}
 
 		/// <summary>
@@ -287,13 +292,13 @@ namespace NewRemoting
 
 		private static bool ValidateServerCertificate(
 			object sender,
-			X509Certificate certificate,
-			X509Chain chain,
+			X509Certificate? certificate,
+			X509Chain? chain,
 			SslPolicyErrors sslPolicyErrors)
 		{
 			// todo remove the mismatch case
 			if (sslPolicyErrors == SslPolicyErrors.None || sslPolicyErrors == SslPolicyErrors.RemoteCertificateNameMismatch ||
-				sslPolicyErrors == SslPolicyErrors.RemoteCertificateChainErrors || chain.ChainStatus.Length > 0)
+				sslPolicyErrors == SslPolicyErrors.RemoteCertificateChainErrors || chain?.ChainStatus.Length > 0)
 			{
 				return true;
 			}
@@ -310,10 +315,10 @@ namespace NewRemoting
 
 			// If t is an interface, this would just return "Object", which is not what we want
 			// But we can't test that directly, since a proxy type is never an interface, even if it is constructed from one.
-			Type tBase = t.BaseType;
+			Type? tBase = t.BaseType;
 			while (tBase != null && tBase != typeof(object))
 			{
-				if (!IsProxyType(tBase) && !tBase.FullName.StartsWith(ProxyNamespace, StringComparison.Ordinal))
+				if (!IsProxyType(tBase) && !(tBase.FullName?.StartsWith(ProxyNamespace, StringComparison.Ordinal) ?? false))
 				{
 					return tBase;
 				}
@@ -365,6 +370,11 @@ namespace NewRemoting
 			{
 				if (!_connectionConfigured)
 				{
+					if (_server == null)
+					{
+						throw new ObjectDisposedException(nameof(_server));
+					}
+
 					_server.StartProcessing(_interceptor.OtherSideProcessId);
 					RemotingCallHeader openReturnChannel =
 						new RemotingCallHeader(RemotingFunctionType.OpenReverseChannel, 0);
@@ -389,7 +399,7 @@ namespace NewRemoting
 			lock (_accessLock)
 			{
 				RemotingCallHeader hd = new RemotingCallHeader(RemotingFunctionType.ShutdownServer, 0);
-				IDisposable disp = null;
+				IDisposable? disp = null;
 				try
 				{
 					disp = hd.WriteHeader(_writer);
@@ -410,7 +420,7 @@ namespace NewRemoting
 		/// The configuration of the server is incompatible for instance if it doesn't run the same CLR main version.
 		/// </summary>
 		/// <returns>Null on success, an error message otherwise. It's the callers responsibility to do something about it.</returns>
-		public string VerifyMatchingServer()
+		public string? VerifyMatchingServer()
 		{
 			var server = RequestRemoteInstance<IRemoteServerService>();
 			if (server == null)
@@ -472,6 +482,11 @@ namespace NewRemoting
 				throw new RemotingException("Can only create instances of type MarshalByRefObject remotely");
 			}
 
+			if (typeOfInstance.AssemblyQualifiedName == null)
+			{
+				throw new InvalidOperationException($"Can't create remote instances of {typeOfInstance}. Must be a non-proxy class type.");
+			}
+
 			Start();
 
 			int sequence = _interceptor.NextSequenceNumber();
@@ -479,7 +494,7 @@ namespace NewRemoting
 			Type[] argumentTypes = args.Select(x => x.GetType()).ToArray();
 
 			// The type of the constructor that will be called
-			ConstructorInfo ctorType = typeOfInstance.GetConstructor(
+			ConstructorInfo? ctorType = typeOfInstance.GetConstructor(
 				BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null, argumentTypes, null);
 
 			if (ctorType == null)
@@ -531,7 +546,7 @@ namespace NewRemoting
 			// Just the reply is interesting for us
 			_interceptor.WaitForReply(dummyInvocation, ctx);
 
-			return dummyInvocation.ReturnValue;
+			return dummyInvocation.ReturnValue ?? throw new NotSupportedException("The remote call worked, but no object was returned from the constructor.");
 
 		}
 
@@ -541,9 +556,10 @@ namespace NewRemoting
 		/// </summary>
 		/// <typeparam name="T">The type to get</typeparam>
 		/// <returns>An instance of T, if available</returns>
-		public T RequestRemoteInstance<T>()
+		public T? RequestRemoteInstance<T>()
+			where T : class?
 		{
-			return (T)RequestRemoteInstance(typeof(T));
+			return (T?)RequestRemoteInstance(typeof(T));
 		}
 
 		/// <summary>
@@ -552,9 +568,14 @@ namespace NewRemoting
 		/// </summary>
 		/// <param name="typeOfInstance">The type to get</param>
 		/// <returns>A proxy for the given remote instance, if available</returns>
-		public object RequestRemoteInstance(Type typeOfInstance)
+		public object? RequestRemoteInstance(Type typeOfInstance)
 		{
 			Start();
+
+			if (typeOfInstance.AssemblyQualifiedName == null)
+			{
+				throw new InvalidOperationException($"Can't request instances of {typeOfInstance}. Must be a non-proxy class type.");
+			}
 
 			int sequence = _interceptor.NextSequenceNumber();
 			// The method is irrelevant here, so take just any method of the given type
@@ -672,7 +693,7 @@ namespace NewRemoting
 					typeList.Add(instance.GetType());
 				}
 
-				remoteServer.RegisterConverters(typeList);
+				remoteServer!.RegisterConverters(typeList);
 				Logger.LogInformation("Extra surrogates registered");
 			}
 		}

@@ -83,14 +83,15 @@ namespace NewRemoting
 		/// </summary>
 		/// <param name="typeToQuery">The type to query</param>
 		/// <returns>An instance of the given type (as proxy) or null if no such instance was registered</returns>
-		object QueryServiceFromServer(Type typeToQuery);
+		object? QueryServiceFromServer(Type typeToQuery);
 
 		/// <summary>
 		/// Returns a registered instance of the given type
 		/// </summary>
 		/// <typeparam name="T">The type to query</typeparam>
 		/// <returns>An instance of the given type (as proxy) or null if no such instance was registered</returns>
-		T QueryServiceFromServer<T>();
+		T? QueryServiceFromServer<T>()
+			where T : class;
 
 		/// <summary>
 		/// Performs a server side GC

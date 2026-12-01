@@ -13,9 +13,9 @@ namespace NewRemoting
 	/// </summary>
 	public interface IProcess : IDisposable
 	{
-		event DataReceivedEventHandler ErrorDataReceived;
-		event DataReceivedEventHandler OutputDataReceived;
-		event EventHandler Exited;
+		event DataReceivedEventHandler? ErrorDataReceived;
+		event DataReceivedEventHandler? OutputDataReceived;
+		event EventHandler? Exited;
 
 		string ProcessName
 		{
@@ -38,7 +38,7 @@ namespace NewRemoting
 			get;
 		}
 
-		ProcessModule MainModule
+		ProcessModule? MainModule
 		{
 			get;
 		}

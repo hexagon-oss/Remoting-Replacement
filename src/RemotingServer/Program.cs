@@ -21,12 +21,12 @@ namespace RemotingServer
 
 		public static ExitCode StartServer(string[] args)
 		{
-			ILogger logger = null;
+			ILogger? logger = null;
 			try
 			{
 				var parsed = Parser.Default.ParseArguments<CommandLineOptions>(args);
 				int port = Client.DefaultNetworkPort;
-				CommandLineOptions options = null;
+				CommandLineOptions? options = null;
 				parsed.WithParsed(r => options = r);
 				if (options != null)
 				{
@@ -54,8 +54,8 @@ namespace RemotingServer
 					}
 
 					var allKeys = ConfigurationManager.AppSettings.AllKeys;
-					string certificate = null;
-					string certPwd = null;
+					string? certificate = null;
+					string? certPwd = null;
 
 					if (allKeys.Contains("CertificateFileName"))
 					{

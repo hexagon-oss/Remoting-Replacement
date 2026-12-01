@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -83,6 +84,76 @@ namespace NewRemotingUnitTest
 #pragma warning restore CS0618
 			Assert.That(ii.ReferenceBitVector, Is.EqualTo(3));
 			Assert.That(!ii.IsReleased);
+		}
+
+		[Test]
+		public void ProxyRequiresAResolvedOrExpectedType()
+		{
+			using var stream = new MemoryStream();
+			AddInterceptor(stream);
+			var interfaces = new List<string> { typeof(IDisposable).AssemblyQualifiedName! };
+
+			var error = Assert.Throws<RemotingException>(() => _instanceManager.CreateOrGetProxyForObjectId(null, true, null, string.Empty, "remote/1", interfaces));
+			Assert.That(error!.Message, Is.EqualTo("Unknown type found in argument stream"));
+		}
+
+		[Test]
+		public void KnownInterfaceCreatesProxyWhenConcreteTypeIsMissing()
+		{
+			using var stream = new MemoryStream();
+			AddInterceptor(stream);
+			var interfaces = new List<string> { typeof(IDisposable).AssemblyQualifiedName! };
+
+			var proxy = _instanceManager.CreateOrGetProxyForObjectId(null, true, typeof(IDisposable), string.Empty, "remote/2", interfaces);
+
+			Assert.That(proxy, Is.InstanceOf<IDisposable>());
+			Assert.That(_instanceManager.TryGetObjectFromId("remote/2", out var registered), Is.True);
+			Assert.That(registered, Is.SameAs(proxy));
+		}
+
+		[Test]
+		public void ConcreteTypeCreatesProxyWithoutExpectedTypeOrInterfaceList()
+		{
+			using var stream = new MemoryStream();
+			AddInterceptor(stream);
+			var type = typeof(MarshallableClass);
+
+			var proxy = _instanceManager.CreateOrGetProxyForObjectId(null, true, null, type.AssemblyQualifiedName!, "remote/4", null);
+
+			Assert.That(proxy, Is.InstanceOf<MarshallableClass>());
+			Assert.That(_instanceManager.TryGetObjectFromId("remote/4", out var registered), Is.True);
+			Assert.That(registered, Is.SameAs(proxy));
+		}
+
+		[Test]
+		public void ExistingReferenceDoesNotRequireTypeInformation()
+		{
+			using var stream = new MemoryStream();
+			AddInterceptor(stream);
+			var instance = new MarshallableClass();
+			var id = _instanceManager.RegisterRealObjectAndGetId(instance, "remote");
+
+			var result = _instanceManager.CreateOrGetProxyForObjectId(null, true, null, string.Empty, id, null);
+
+			Assert.That(result, Is.SameAs(instance));
+		}
+
+		[Test]
+		public void MissingConcreteTypeRequiresExpectedInterface()
+		{
+			using var stream = new MemoryStream();
+			AddInterceptor(stream);
+			var interfaces = new List<string> { typeof(IDisposable).AssemblyQualifiedName! };
+
+			var error = Assert.Throws<RemotingException>(() => _instanceManager.CreateOrGetProxyForObjectId(null, true, typeof(object), string.Empty, "remote/3", interfaces));
+			Assert.That(error!.Message, Does.Contain("expected interface type"));
+		}
+
+		private void AddInterceptor(Stream stream)
+		{
+			var logger = Mock.Of<ILogger>();
+			var handler = new MessageHandler(_instanceManager, new FormatterFactory(_instanceManager), logger);
+			_instanceManager.AddInterceptor(new ClientSideInterceptor("", _instanceManager.ProcessIdentifier, true, new ConnectionSettings(), stream, handler, logger));
 		}
 
 		[Test]

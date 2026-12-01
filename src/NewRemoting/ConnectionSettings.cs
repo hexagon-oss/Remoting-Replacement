@@ -15,7 +15,7 @@ namespace NewRemoting
 			ClientTypeFilter = t => t.IsPublic && t.IsInterface;
 		}
 
-		internal ConnectionSettings(bool interfaceOnlyClient, Func<Type, bool> clientTypeFilter)
+		internal ConnectionSettings(bool interfaceOnlyClient, Func<Type, bool>? clientTypeFilter)
 		: this()
 		{
 			InterfaceOnlyClient = interfaceOnlyClient;
@@ -38,7 +38,7 @@ namespace NewRemoting
 		/// <summary>
 		/// Optional logging sink (for diagnostic messages)
 		/// </summary>
-		public ILogger InstanceManagerLogger
+		public ILogger? InstanceManagerLogger
 		{
 			get;
 			init;
@@ -47,7 +47,7 @@ namespace NewRemoting
 		/// <summary>
 		/// Logger to trace this very client
 		/// </summary>
-		public ILogger ConnectionLogger
+		public ILogger? ConnectionLogger
 		{
 			get;
 			init;

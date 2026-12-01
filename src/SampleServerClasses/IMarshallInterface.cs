@@ -8,12 +8,12 @@ namespace SampleServerClasses
 {
 	public interface IMarshallInterface
 	{
-		event Action AnEvent0;
-		event Action<string> AnEvent1;
-		event Action<string, string> AnEvent2;
-		event Action<string, string, string> AnEvent3;
-		event Action<string, string, string, string> AnEvent4;
-		event Action<string, string, string, string, string> AnEvent5;
+		event Action? AnEvent0;
+		event Action<string>? AnEvent1;
+		event Action<string, string>? AnEvent2;
+		event Action<string, string, string>? AnEvent3;
+		event Action<string, string, string, string>? AnEvent4;
+		event Action<string, string, string, string, string>? AnEvent5;
 
 		string StringProcessId();
 		void DoCallbackOnEvent(string msg);
@@ -26,6 +26,6 @@ namespace SampleServerClasses
 		public void SetProgress(int progress);
 		void RegisterEventOnCallback(ICallbackInterface cb);
 
-		string DeregisterEvent();
+		string? DeregisterEvent();
 	}
 }

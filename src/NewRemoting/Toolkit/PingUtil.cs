@@ -62,7 +62,7 @@ namespace NewRemoting.Toolkit
 			var gotResult = false;
 			var pingCompletedEvent = new ManualResetEventSlim(false);
 			var ping = new Ping();
-			PingCompletedEventArgs completedArgs = null;
+			PingCompletedEventArgs? completedArgs = null;
 			ping.PingCompleted += (sender, args) =>
 			{
 				completedArgs = args;
@@ -97,7 +97,7 @@ namespace NewRemoting.Toolkit
 					// - if the remote host is busy
 					// - because ping sends data via UDP
 					// -> do some retries / ignore a number of consecutive timeouts
-					if (completedArgs.Reply != null && completedArgs.Reply.Status == IPStatus.TimedOut && pingTimeOutCounter < retriesOnPingTimeout)
+					if (completedArgs?.Reply != null && completedArgs.Reply.Status == IPStatus.TimedOut && pingTimeOutCounter < retriesOnPingTimeout)
 					{
 						pingTimeOutCounter++;
 						continue;
@@ -124,14 +124,14 @@ namespace NewRemoting.Toolkit
 			return gotResult;
 		}
 
-		private static bool IsResultAsExpected(PingCompletedEventArgs completedEventArgs, bool expectSuccess)
+		private static bool IsResultAsExpected(PingCompletedEventArgs? completedEventArgs, bool expectSuccess)
 		{
-			if (expectSuccess && completedEventArgs.Reply != null && completedEventArgs.Reply.Status == IPStatus.Success)
+			if (expectSuccess && completedEventArgs?.Reply != null && completedEventArgs.Reply.Status == IPStatus.Success)
 			{
 				return true;
 			}
 
-			if (!expectSuccess && (completedEventArgs.Reply == null || completedEventArgs.Reply.Status != IPStatus.Success))
+			if (!expectSuccess && (completedEventArgs?.Reply == null || completedEventArgs.Reply.Status != IPStatus.Success))
 			{
 				return true;
 			}

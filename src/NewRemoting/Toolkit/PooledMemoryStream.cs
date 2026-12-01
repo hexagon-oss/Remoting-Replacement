@@ -9,7 +9,7 @@ namespace NewRemoting.Toolkit
 	public sealed class PooledMemoryStream : Stream, IManualSerialization
 	{
 		private readonly object _lock = new object();
-		private byte[] _pooledObject;
+		private byte[]? _pooledObject;
 		private int _contentLength;
 		private MemoryStream _streamImplementation;
 
@@ -21,10 +21,13 @@ namespace NewRemoting.Toolkit
 			_streamImplementation = new MemoryStream(_pooledObject);
 		}
 
+		/// <summary>
+		/// This private constructor is used for deserialization only
+		/// </summary>
 		private PooledMemoryStream()
 		{
 			_pooledObject = null;
-			_streamImplementation = null;
+			_streamImplementation = null!;
 		}
 
 		public override bool CanRead
@@ -191,8 +194,7 @@ namespace NewRemoting.Toolkit
 			{
 				lock (_lock)
 				{
-					_streamImplementation?.Dispose();
-					_streamImplementation = null;
+					_streamImplementation.Dispose();
 				}
 
 				ArrayPool<byte>.Shared.Return(_pooledObject);

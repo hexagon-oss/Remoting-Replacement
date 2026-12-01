@@ -21,7 +21,8 @@ namespace NewRemoting.Toolkit
 			_cancelAndResetLock = new object();
 
 			_registeredCallbacks = new List<Action>();
-			InitializeCancellationToken();
+			_cancellationToken = new CancellationTokenSource();
+			_cancellationToken.Token.Register(InvokeSubscribers);
 		}
 
 		public bool IsCancellationRequested
@@ -70,12 +71,6 @@ namespace NewRemoting.Toolkit
 			callbacksLocal.ForEach(callback => callback());
 		}
 
-		private void InitializeCancellationToken()
-		{
-			_cancellationToken = new CancellationTokenSource();
-			_cancellationToken.Token.Register(InvokeSubscribers);
-		}
-
 		public void Reset()
 		{
 			lock (_cancelAndResetLock)
@@ -83,7 +78,8 @@ namespace NewRemoting.Toolkit
 				lock (_cancellationTokenLock)
 				{
 					_cancellationToken.Dispose();
-					InitializeCancellationToken();
+					_cancellationToken = new CancellationTokenSource();
+					_cancellationToken.Token.Register(InvokeSubscribers);
 				}
 			}
 		}
@@ -100,7 +96,7 @@ namespace NewRemoting.Toolkit
 		{
 			lock (_cancelAndResetLock)
 			{
-				CancellationTokenSource localCopy = null;
+				CancellationTokenSource? localCopy = null;
 				lock (_cancellationTokenLock)
 				{
 					localCopy = _cancellationToken;

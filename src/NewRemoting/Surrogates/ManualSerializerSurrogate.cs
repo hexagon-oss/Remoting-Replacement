@@ -43,7 +43,7 @@ namespace NewRemoting.Surrogates
 
 		public override object Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
 		{
-			string objectType = reader.GetString();
+			string objectType = reader.GetString() ?? throw new JsonException("Serialized type name must not be null.");
 			Type t = Server.GetTypeFromAnyAssembly(objectType);
 			var defaultCtor = t.GetConstructor(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, Array.Empty<Type>());
 			if (defaultCtor == null)

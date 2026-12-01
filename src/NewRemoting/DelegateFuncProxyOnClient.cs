@@ -12,11 +12,11 @@ internal class DelegateFuncProxyOnClient<TOut> : DelegateProxyOnClientBase
 	{
 	}
 
-	public event Func<TOut> Event;
+	public event Func<TOut>? Event;
 
 	protected override bool IsEmpty => Event == null;
 
-	public TOut FireEvent()
+	public TOut? FireEvent()
 	{
 		var threadSafeEvent = Event;
 		return threadSafeEvent != null ? threadSafeEvent.Invoke() : default;
@@ -32,11 +32,11 @@ internal class DelegateFuncProxyOnClient<T1, TOut> : DelegateProxyOnClientBase
 	{
 	}
 
-	public event Func<T1, TOut> Event;
+	public event Func<T1, TOut>? Event;
 
 	protected override bool IsEmpty => Event == null;
 
-	public TOut FireEvent(T1 arg)
+	public TOut? FireEvent(T1 arg)
 	{
 		var threadSafeEvent = Event;
 		return threadSafeEvent != null ? threadSafeEvent.Invoke(arg) : default;
@@ -52,11 +52,11 @@ internal class DelegateFuncProxyOnClient<T1, T2, TOut> : DelegateProxyOnClientBa
 	{
 	}
 
-	public event Func<T1, T2, TOut> Event;
+	public event Func<T1, T2, TOut>? Event;
 
 	protected override bool IsEmpty => Event == null;
 
-	public TOut FireEvent(T1 arg1, T2 arg2)
+	public TOut? FireEvent(T1 arg1, T2 arg2)
 	{
 		var threadSafeEvent = Event;
 		return threadSafeEvent != null ? threadSafeEvent.Invoke(arg1, arg2) : default;
@@ -72,11 +72,11 @@ internal class DelegateFuncProxyOnClient<T1, T2, T3, TOut> : DelegateProxyOnClie
 	{
 	}
 
-	public event Func<T1, T2, T3, TOut> Event;
+	public event Func<T1, T2, T3, TOut>? Event;
 
 	protected override bool IsEmpty => Event == null;
 
-	public TOut FireEvent(T1 arg1, T2 arg2, T3 arg3)
+	public TOut? FireEvent(T1 arg1, T2 arg2, T3 arg3)
 	{
 		var threadSafeEvent = Event;
 		return threadSafeEvent != null ? threadSafeEvent.Invoke(arg1, arg2, arg3) : default;
@@ -92,11 +92,11 @@ internal class DelegateFuncProxyOnClient<T1, T2, T3, T4, TOut> : DelegateProxyOn
 	{
 	}
 
-	public event Func<T1, T2, T3, T4, TOut> Event;
+	public event Func<T1, T2, T3, T4, TOut>? Event;
 
 	protected override bool IsEmpty => Event == null;
 
-	public TOut FireEvent(T1 arg1, T2 arg2, T3 arg3, T4 arg4)
+	public TOut? FireEvent(T1 arg1, T2 arg2, T3 arg3, T4 arg4)
 	{
 		var threadSafeEvent = Event;
 		return threadSafeEvent != null ? threadSafeEvent.Invoke(arg1, arg2, arg3, arg4) : default;

@@ -12,7 +12,7 @@ internal class DelegateProxyOnClient : DelegateProxyOnClientBase
 	{
 	}
 
-	public event Action Event;
+	public event Action? Event;
 
 	protected override bool IsEmpty => Event == null;
 
@@ -31,7 +31,7 @@ internal class DelegateProxyOnClient<T> : DelegateProxyOnClientBase
 	{
 	}
 
-	public event Action<T> Event;
+	public event Action<T>? Event;
 
 	protected override bool IsEmpty => Event == null;
 
@@ -47,7 +47,7 @@ internal class DelegateProxyOnClient<T1, T2> : DelegateProxyOnClientBase
 	{
 	}
 
-	public event Action<T1, T2> Event;
+	public event Action<T1, T2>? Event;
 
 	protected override bool IsEmpty => Event == null;
 
@@ -63,7 +63,7 @@ internal class DelegateProxyOnClient<T1, T2, T3> : DelegateProxyOnClientBase
 	{
 	}
 
-	public event Action<T1, T2, T3> Event;
+	public event Action<T1, T2, T3>? Event;
 
 	protected override bool IsEmpty => Event == null;
 
@@ -79,7 +79,7 @@ internal class DelegateProxyOnClient<T1, T2, T3, T4> : DelegateProxyOnClientBase
 	{
 	}
 
-	public event Action<T1, T2, T3, T4> Event;
+	public event Action<T1, T2, T3, T4>? Event;
 
 	protected override bool IsEmpty => Event == null;
 

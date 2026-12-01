@@ -22,7 +22,7 @@ namespace NewRemoting
 		private readonly FileHashCalculator _fileHashCalculator;
 		private readonly ILogger _logger;
 		private List<FileInfo> _uploadedFiles;
-		private FileUploadCandidate _uploadCandidate;
+		private FileUploadCandidate? _uploadCandidate;
 
 		internal RemoteServerService(Server server, ILogger logger)
 			: this(server, new FileHashCalculator(), logger)
@@ -34,7 +34,7 @@ namespace NewRemoting
 			_server = server;
 			_fileHashCalculator = fileHashCalculator ?? throw new ArgumentNullException(nameof(fileHashCalculator));
 			_logger = logger;
-			_root = new DirectoryInfo(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location));
+			_root = new DirectoryInfo(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!);
 			_existingFiles = ScanExistingFiles(_root, new List<FileInfo>());
 			_uploadedFiles = new List<FileInfo>();
 		}
@@ -93,7 +93,7 @@ namespace NewRemoting
 		{
 			// Create destination path for this system. We use current assembly path as root
 			var dest = Path.Combine(_root.FullName, relativePath);
-			var dir = new DirectoryInfo(Path.GetDirectoryName(dest));
+			var dir = new DirectoryInfo(Path.GetDirectoryName(dest)!);
 
 			if (!dir.Exists)
 			{
@@ -213,12 +213,13 @@ namespace NewRemoting
 			ServiceContainer.RemoveService(typeToUnregister);
 		}
 
-		public object QueryServiceFromServer(Type typeToQuery)
+		public object? QueryServiceFromServer(Type typeToQuery)
 		{
 			return ServiceContainer.GetService(typeToQuery);
 		}
 
-		public T QueryServiceFromServer<T>()
+		public T? QueryServiceFromServer<T>()
+			where T : class
 		{
 			return ServiceContainer.GetService<T>();
 		}

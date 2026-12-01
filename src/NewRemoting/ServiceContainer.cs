@@ -20,6 +20,7 @@ namespace NewRemoting
 		}
 
 		public static void AddService<T>(T instance)
+			where T : class
 		{
 			AddService(typeof(T), instance);
 		}
@@ -49,12 +50,13 @@ namespace NewRemoting
 			_serviceDictionary.Add(typeOfService, instance);
 		}
 
-		public static T GetService<T>()
+		public static T? GetService<T>()
+			where T : class
 		{
-			return (T)GetService(typeof(T));
+			return (T?)GetService(typeof(T));
 		}
 
-		public static object GetService(Type typeOfService)
+		public static object? GetService(Type typeOfService)
 		{
 			if (_serviceDictionary.TryGetValue(typeOfService, out var instance))
 			{

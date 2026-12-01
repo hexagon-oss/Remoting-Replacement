@@ -53,7 +53,7 @@ namespace NewRemoting
 
 		internal string RemoteObjectReference => _remoteObjectReference;
 
-		public Delegate TheActualDelegate { get; set; }
+		public Delegate? TheActualDelegate { get; set; }
 
 		public void ActionSink()
 		{
@@ -80,32 +80,32 @@ namespace NewRemoting
 			DoCallback(arg1, arg2, arg3, arg4);
 		}
 
-		public T FuncSink<T>()
+		public T? FuncSink<T>()
 		{
 			return DoCallback<T>();
 		}
 
-		public TRet FuncSink<T1, TRet>(T1 arg1)
+		public TRet? FuncSink<T1, TRet>(T1 arg1)
 		{
 			return DoCallback<TRet>(arg1);
 		}
 
-		public TRet FuncSink<T1, T2, TRet>(T1 arg1, T2 arg2)
+		public TRet? FuncSink<T1, T2, TRet>(T1 arg1, T2 arg2)
 		{
 			return DoCallback<TRet>(arg1, arg2);
 		}
 
-		public TRet FuncSink<T1, T2, T3, TRet>(T1 arg1, T2 arg2, T3 arg3)
+		public TRet? FuncSink<T1, T2, T3, TRet>(T1 arg1, T2 arg2, T3 arg3)
 		{
 			return DoCallback<TRet>(arg1, arg2, arg3);
 		}
 
-		public TRet FuncSink<T1, T2, T3, T4, TRet>(T1 arg1, T2 arg2, T3 arg3, T4 arg4)
+		public TRet? FuncSink<T1, T2, T3, T4, TRet>(T1 arg1, T2 arg2, T3 arg3, T4 arg4)
 		{
 			return DoCallback<TRet>(arg1, arg2, arg3, arg4);
 		}
 
-		private void DoCallback(params object[] args)
+		private void DoCallback(params object?[] args)
 		{
 			if (_disconnected)
 			{
@@ -126,7 +126,7 @@ namespace NewRemoting
 			}
 		}
 
-		private T DoCallback<T>(params object[] args)
+		private T? DoCallback<T>(params object?[] args)
 		{
 			if (_disconnected)
 			{
@@ -146,7 +146,7 @@ namespace NewRemoting
 				return default(T);
 			}
 
-			return (T)ri.ReturnValue;
+			return (T?)ri.ReturnValue;
 		}
 
 	}

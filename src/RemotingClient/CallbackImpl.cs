@@ -9,7 +9,7 @@ namespace RemotingClient
 {
 	public class CallbackImpl : MarshalByRefObject, ICallbackInterface
 	{
-		public event Action<string> Callback;
+		public event Action<string>? Callback;
 
 		public virtual void FireSomeAction(string nameOfAction)
 		{

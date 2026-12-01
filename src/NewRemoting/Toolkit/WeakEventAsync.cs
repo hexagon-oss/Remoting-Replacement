@@ -10,9 +10,9 @@ namespace NewRemoting.Toolkit
 		where T : class
 	{
 		private readonly TaskQueue _taskQueue;
-		private AggregateException _lastAsyncException;
+		private AggregateException? _lastAsyncException;
 
-		internal WeakEventAsync(Action<AggregateException> onException, IWeakEventInvoker invoker)
+		internal WeakEventAsync(Action<AggregateException> onException, IWeakEventInvoker? invoker)
 		: base(onException, invoker)
 		{
 			if (onException == null)
@@ -52,12 +52,12 @@ namespace NewRemoting.Toolkit
 			}
 		}
 
-		protected override bool InvokeTargets(object[] arguments, List<WeakEventEntry> eventEntries, out AggregateException aggregateException)
+		protected override bool InvokeTargets(object?[] arguments, List<WeakEventEntry> eventEntries, out AggregateException? aggregateException)
 		{
 			aggregateException = _lastAsyncException;
 			_lastAsyncException = null;
 
-			List<WeakEventEntry> localCopy = null;
+			List<WeakEventEntry>? localCopy = null;
 			lock (_eventEntriesReadLock)
 			{
 				localCopy = new List<WeakEventEntry>(eventEntries);
@@ -67,7 +67,7 @@ namespace NewRemoting.Toolkit
 			return false; // removal is handled directly by RaiseTask
 		}
 
-		private void RaiseTask(IEnumerable<WeakEventEntry> entries, object[] arguments)
+		private void RaiseTask(IEnumerable<WeakEventEntry> entries, object?[] arguments)
 		{
 			var exceptions = new ConcurrentQueue<Exception>();
 			bool removalRequired = false;
