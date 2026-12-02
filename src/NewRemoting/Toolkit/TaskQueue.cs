@@ -74,16 +74,6 @@ namespace NewRemoting.Toolkit
 			return GetEnumerator();
 		}
 
-		public void Add(Action action)
-		{
-			AddInternal(action, true);
-		}
-
-		public bool TryAdd(Action action)
-		{
-			return AddInternal(action, false);
-		}
-
 		public void Add(Action<T> action, T tag)
 		{
 			AddInternal(action, tag, true);
@@ -94,16 +84,11 @@ namespace NewRemoting.Toolkit
 			return AddInternal(action, tag, false);
 		}
 
-		private bool AddInternal(Action action, bool throwOnDisabled)
-		{
-			return AddInternal(x => action(), default, throwOnDisabled);
-		}
-
 		/// <summary>
 		/// Adds a Tasks to the task Queue
 		/// </summary>
 		/// <exception cref="InvalidOperationException">Adding tasks to disabled queue is not allowed</exception>
-		private bool AddInternal(Action<T> action, T tag, bool throwOnDisabled)
+		protected bool AddInternal(Action<T> action, T tag, bool throwOnDisabled)
 		{
 			var added = false;
 			lock (_queueLock)
@@ -203,6 +188,7 @@ namespace NewRemoting.Toolkit
 
 	public class TaskQueue : TaskQueue<object>
 	{
+		private static object s_dummy = new object();
 		public TaskQueue()
 		{
 		}
@@ -210,6 +196,16 @@ namespace NewRemoting.Toolkit
 		public TaskQueue(Action<AggregateException> exceptionHandler)
 			: base(exceptionHandler)
 		{
+		}
+
+		public virtual void Add(Action action)
+		{
+			AddInternal(x => action(), s_dummy, true);
+		}
+
+		public virtual bool TryAdd(Action action)
+		{
+			return AddInternal(x => action(), s_dummy, false);
 		}
 	}
 }

@@ -16,12 +16,6 @@ namespace NewRemoting.Toolkit
 
 		/// <summary>
 		/// Tries to add an action for sequential execution to the task queue.
-		/// Returns false if queue is disabled.
-		/// </summary>
-		bool TryAdd(Action action);
-
-		/// <summary>
-		/// Tries to add an action for sequential execution to the task queue.
 		/// Throws if queue is disabled. The provided tag argument is readable
 		/// from outside and provided as argument to the action once it is started.
 		/// </summary>
@@ -32,12 +26,6 @@ namespace NewRemoting.Toolkit
 		/// Returns false if queue is disabled.
 		/// </summary>
 		bool TryAdd(Action<T> action, T tag);
-
-		/// <summary>
-		/// Tries to add an action for sequential execution to the task queue.
-		/// Throws if queue is disabled.
-		/// </summary>
-		void Add(Action action);
 
 		/// <summary>
 		/// Waits until the tasks queue becomes empty
