@@ -328,9 +328,17 @@ namespace NewRemoting
 					remoteFileDirectory = ResolveTempFolder(remoteFileDirectory, true);
 				}
 
-				var process = isRemoteHostOnLocalMachine.Value ?
-					CreateProcessLocal(PrependAppDomainPath(processName), arguments, remoteFileDirectory) :
-					CreateProcessOnRemoteMachine(externalToken, processName, dependenciesFile, remoteFileDirectory, arguments, paexecArgs);
+				IProcess process;
+				if (isRemoteHostOnLocalMachine.Value)
+				{
+					process = CreateProcessLocal(PrependAppDomainPath(processName), arguments, remoteFileDirectory);
+				}
+				else
+				{
+					process = CreateProcessOnRemoteMachine(externalToken, processName, dependenciesFile,
+						remoteFileDirectory, arguments, paexecArgs);
+				}
+
 				_logger.LogInformation("Process created after '{0}'ms", sw.ElapsedMilliseconds);
 
 				clientConnectionLogger?.LogInformation($"Process created after {sw.ElapsedMilliseconds} ms");

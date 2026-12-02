@@ -104,6 +104,11 @@ namespace NewRemoting
 
 		internal void Start()
 		{
+			if (_receiverThread == null)
+			{
+				throw new InvalidOperationException("Cannot start the interceptor thread because it has not been initialized.");
+			}
+
 			_receiverThread.Start();
 			_memoryCollectingThread.Start();
 		}

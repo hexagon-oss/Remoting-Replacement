@@ -16,6 +16,6 @@
 		IProcess CreateProcess(string commandLine, bool enableUserInterfaceInteraction = false,
 			string fileListPath = null, string workingDirectory = null, bool redirectStandardOutput = false,
 			bool redirectStandardError = false, bool redirectStandardInput = false, bool fireAndForget = false,
-			bool useCsrc = false, string paexec_args = null);
+			bool useCsrc = false, string moreArgs = null);
 	}
 }

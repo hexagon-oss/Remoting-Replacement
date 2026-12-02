@@ -221,7 +221,7 @@ namespace NewRemoting
 		/// <param name="instance">Returns the object instance (this is normally a real instance and not a proxy, but this is not always true
 		/// when transient servers exist)</param>
 		/// <returns>True when an object with the given id was found, false otherwise</returns>
-		public bool TryGetObjectFromId(string id, [NotNullWhen(true)]out object instance)
+		public bool TryGetObjectFromId(string id, [NotNullWhen(true)] out object instance)
 		{
 			if (s_objects.TryGetValue(id, out InstanceInfo value))
 			{
@@ -505,8 +505,9 @@ namespace NewRemoting
 			}
 
 			object instance;
-			Type type = string.IsNullOrEmpty(typeName) ? null : Server.GetTypeFromAnyAssembly(typeName,
-				knownInterfaceNames == null || knownInterfaceNames.Count == 0);
+			Type type = string.IsNullOrEmpty(typeName)
+				? null
+				: Server.GetTypeFromAnyAssembly(typeName, knownInterfaceNames == null || knownInterfaceNames.Count == 0);
 			if (type == null)
 			{
 				// The type name may be omitted if the client knows that this instance must exist

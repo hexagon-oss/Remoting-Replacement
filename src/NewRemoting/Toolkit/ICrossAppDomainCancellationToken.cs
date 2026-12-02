@@ -19,6 +19,6 @@ namespace NewRemoting.Toolkit
 		/// </summary>
 		void ThrowIfCancellationRequested();
 
-		void Register(Action action);
+		void Register(Action operation);
 	}
 }

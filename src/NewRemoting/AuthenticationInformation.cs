@@ -9,7 +9,7 @@ namespace NewRemoting
 	/// <summary>
 	/// Container for authentication information such as certificate name and password.
 	/// This can gather the authentication informations for a client or a server.
-	///
+	/// </summary>
 	public class AuthenticationInformation
 	{
 		private string _certificateFileName;
