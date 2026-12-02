@@ -73,7 +73,18 @@ namespace NewRemoting.Toolkit
 				invoker = new InvokerRemoteAware();
 			}
 
-			return async ? new WeakEventAsync<T>(onException, invoker) : new WeakEvent<T>(onException, invoker);
+			if (async)
+			{
+				if (onException == null)
+				{
+					throw new ArgumentNullException(nameof(onException),
+						"onException must be provided if async is true");
+				}
+
+				return new WeakEventAsync<T>(onException, invoker);
+			}
+
+			return new WeakEvent<T>(onException, invoker);
 		}
 	}
 }

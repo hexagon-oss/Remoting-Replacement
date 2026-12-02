@@ -314,8 +314,8 @@ namespace NewRemotingUnitTest
 		public void WeakEventRemoteAwareRemovesSubscribersAfterRemoteExceptionAsync()
 		{
 			int count = 0;
-
-			IWeakEvent<Action<int>> oneIntAsyncRemoteAvare = WeakEventBase.Create<Action<int>>(null, true, true);
+			Exception didGetException = null;
+			IWeakEvent<Action<int>> oneIntAsyncRemoteAvare = WeakEventBase.Create<Action<int>>(x => didGetException = x, true, true);
 			oneIntAsyncRemoteAvare.Add(i =>
 			{
 				count += i;
@@ -330,6 +330,7 @@ namespace NewRemotingUnitTest
 			oneIntAsyncRemoteAvare.Raise(1);
 			Assert.That(() => oneIntAsyncRemoteAvare.ClientCount, Is.EqualTo(0).After(2000, 200));
 			Assert.That(count == 2);
+			Assert.That(didGetException, Is.Null);
 		}
 
 		[Test]
@@ -466,7 +467,7 @@ namespace NewRemotingUnitTest
 		private sealed class EventSource
 		{
 			private readonly IWeakEvent<Action<int>> _oneIntEvent = WeakEventBase.Create<Action<int>>();
-			private readonly IWeakEvent<Action<int>> _oneIntAsync = WeakEventBase.Create<Action<int>>(null, true);
+			private readonly IWeakEvent<Action<int>> _oneIntAsync = WeakEventBase.Create<Action<int>>(x => { }, true);
 			private readonly IWeakEvent<Action<int, int>> _twoIntEvent = WeakEventBase.Create<Action<int, int>>();
 			private readonly IWeakEvent<Action<string>> _stringEvent = WeakEventBase.Create<Action<string>>();
 			private readonly IWeakEvent<Action<int?, object, string, double>> _multiArgumentEvent = WeakEventBase.Create<Action<int?, object, string, double>>();
