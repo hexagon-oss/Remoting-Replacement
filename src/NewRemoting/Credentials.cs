@@ -147,6 +147,11 @@ namespace NewRemoting
 				return;
 			}
 
+			if (Username == null)
+			{
+				throw new InvalidOperationException("For Impersonate, either specify full credentials or none");
+			}
+
 			Impersonator.RunImpersonated(Username, DomainName, Password, task);
 		}
 	}

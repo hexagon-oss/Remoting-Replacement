@@ -206,6 +206,11 @@ namespace NewRemoting
 
 		private SslStream Authenticate(TcpClient client, string targetHost)
 		{
+			if (_clientAuthentication == null)
+			{
+				throw new InvalidOperationException("Client authentication information is not provided - cannot authenticate.");
+			}
+
 			SslStream sslStream = new SslStream(client.GetStream(), false, new RemoteCertificateValidationCallback(ValidateServerCertificate), null);
 			// The server name must match the name on the server certificate.
 			try
@@ -365,6 +370,11 @@ namespace NewRemoting
 			{
 				if (!_connectionConfigured)
 				{
+					if (_server == null)
+					{
+						throw new ObjectDisposedException(nameof(_server));
+					}
+
 					_server.StartProcessing(_interceptor.OtherSideProcessId);
 					RemotingCallHeader openReturnChannel =
 						new RemotingCallHeader(RemotingFunctionType.OpenReverseChannel, 0);
@@ -472,6 +482,11 @@ namespace NewRemoting
 				throw new RemotingException("Can only create instances of type MarshalByRefObject remotely");
 			}
 
+			if (typeOfInstance.AssemblyQualifiedName == null)
+			{
+				throw new InvalidOperationException($"Can't create remote instances of {typeOfInstance}. Must be a non-proxy class type.");
+			}
+
 			Start();
 
 			int sequence = _interceptor.NextSequenceNumber();
@@ -555,6 +570,11 @@ namespace NewRemoting
 		public object RequestRemoteInstance(Type typeOfInstance)
 		{
 			Start();
+
+			if (typeOfInstance.AssemblyQualifiedName == null)
+			{
+				throw new InvalidOperationException($"Can't request instances of {typeOfInstance}. Must be a non-proxy class type.");
+			}
 
 			int sequence = _interceptor.NextSequenceNumber();
 			// The method is irrelevant here, so take just any method of the given type

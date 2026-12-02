@@ -101,7 +101,8 @@
     <Rule Id="SA1311" Action="None" /> <!-- Static readonly fields should begin with upper-case letter -->
     <Rule Id="SA1312" Action="Error" />
     <Rule Id="SA1313" Action="None" /> 
-    <Rule Id="SA1314" Action="Error" /> 
+    <Rule Id="SA1314" Action="Error" />
+    <Rule Id="SA1315" Action="None" />" <!-- Parameter should match an inherited method parameter -->
     <Rule Id="SA1400" Action="Error" />
     <Rule Id="SA1401" Action="None" />
     <Rule Id="SA1402" Action="None" /> <!-- File may only contain a single type -->
